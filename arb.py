@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from common import D, get, today
 from deep import NSE, num
 
-HELD, DAYS, BUDGET = "state/arb.json", 290, 75  # trading days kept, seconds for one run
+HELD, DAYS, BUDGET = "state/spreads.json", 290, 75  # trading days kept, seconds for one run
 
 def fetch(url):
     """NSE refuses a request now and then, so try three times."""
