@@ -10,7 +10,7 @@ jobs:
         with: {path: state, key: "probe-${{ github.run_id }}", restore-keys: probe-}
       - run: |
           pip -q install xlrd==2.0.1 pypdf
-          echo "cHJpbnQoJ0BAeCcpCg==" | base64 -d > /tmp/x.py
+          echo "aW1wb3J0IGpzb24sb3MKaWYgb3MucGF0aC5leGlzdHMoJ3N0YXRlL3JvbGxpbmcuanNvbicpOiBvcy5yZW1vdmUoJ3N0YXRlL3JvbGxpbmcuanNvbicpCmQ9anNvbi5sb2FkKG9wZW4oJ3N0YXRlL2RhdGEuanNvbicpKTsgZFsncmFuJ109e2s6diBmb3Igayx2IGluIGRbJ3JhbiddLml0ZW1zKCkgaWYgayBub3QgaW4oJ2xhdW5jaGVzJywncmFua2luZ3MnLCdwZXJmb3JtYW5jZScpfTsgZFsnc2lmJ11bJ2xhdW5jaCddLnBvcCgnQW5ub3VuY2VkLCBkYXRlcyBhd2FpdGVkIENsYXNzaWYgSHlicmlkIExvbmctU2hvcnQgRnVuZCcsTm9uZSk7IGpzb24uZHVtcChkLG9wZW4oJ3N0YXRlL2RhdGEuanNvbicsJ3cnKSkK" | base64 -d > /tmp/x.py
           python3 /tmp/x.py
           if [ -f state/data.json ]; then cp state/data.json site/data.json; fi
           time python3 refresh.py
