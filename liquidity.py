@@ -8,7 +8,7 @@ import urllib.request
 from common import UA
 
 URL = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"
-KEEP, PER_RUN, MONTHS = 200, 60, 7  # days kept, releases read in one run, months looked back at the start
+KEEP, PER_RUN, MONTHS = 190, 60, 12  # days kept, releases read in one run, months looked back at the start
 N = r"(-?[\d,]+(?:\.\d+)?)"
 DATE = r"([A-Z][a-z]+ \d{1,2}, \d{4})"
 WANT = [("mmo", r"^Money Market Operations as on"), ("result", r"^Result of the .*(VRR|Variable Rate)"), ("call", r"^RBI to conduct .*(VRR|Variable Rate)"),
@@ -122,6 +122,8 @@ def liquidity():
         if key not in L["months"] and new < 3:
             old = titles(archive(page, y, m + 1))
             if old:
+                if back > KEEP // 31:  # further back only the rare ones: bond sales, purchases and dollar swaps
+                    old = {i: v for i, v in old.items() if v[0] in ("bond", "swap")}
                 found.update(old)
                 L["months"].append(key)
                 new += 1
