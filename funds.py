@@ -1,11 +1,11 @@
 """Scheme performance and specialised investment funds, both from AMFI's published NAVs.
 Rankings go to site/ranks.json, which the page loads only when it is needed. state/ keeps them and the month-end NAVs between runs."""
-import csv, datetime as dt, io, json, os, re, shutil, statistics as st
+import datetime as dt, json, os, re, shutil, statistics as st
 from concurrent.futures import ThreadPoolExecutor
 from common import D, get, today
 from deep import clean, every, house
 
-NAVS, RANKS = "state/navs2.json", "state/ranks.json"
+NAVS, RANKS = "state/navs.json", "state/ranks.json"
 HISTORY = "https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx?frmdt={0:%d-%b-%Y}&todt={0:%d-%b-%Y}"
 day = lambda s: dt.datetime.strptime(s.strip(), "%d-%b-%Y").date()
 
@@ -26,25 +26,14 @@ KEEP = {"UTI", "SBI", "DSP", "LIC", "MF", "ITI", "PSU", "BNP", "HSBC", "PGIM", "
 
 def tidy(n):
     """Scheme names without old names in brackets, and not in capitals."""
-    n = re.sub(r"\s*\(\s*(erstwhile|formerly|earlier|[^)]*segregated).*?\)", "", clean(n), flags=re.I)
+    n = re.sub(r"\s*\(\s*(erstwhile|formerly|earlier).*?\)", "", clean(n), flags=re.I)
     if n.count("Fund") == 0 and sum(ch.isupper() for ch in n) > len(n) * .5:
         return " ".join(w if w in KEEP else w.lower() if w in ("OF", "AND") else w.capitalize() for w in n.split())
     return re.sub(r"^(BANDHAN|AXIS|TRUSTMF|BARODA)\b", lambda m: m[1].capitalize(), n)
 
-def plan_names():
-    """Scheme code to full NAV name, such as "X Midcap Fund-Regular Plan-Growth Option". The NAV file leaves the plan and option blank for some houses, or wrong."""
-    rows = csv.reader(io.StringIO(get("https://portal.amfiindia.com/DownloadSchemeData_Po.aspx?mf=0", timeout=60).decode("utf-8", "replace")))
-    out = {r[1].strip(): clean(r[5]) for r in rows if len(r) > 8}
-    if len(out) < 5000:
-        raise RuntimeError("AMFI's scheme file is short")
-    return out
-
-OLD_PLAN = r"discontinued|defunct|retail|institutional|\beco\b|plan [bc]\b|\bpf\b|provident|fixed period"  # closed to new money, or not for the public
-OTHER = r"direct|idcw|dividend|bonus|unclaimed|segregated|payout|\bsg ?\d"
-
 def universe():
-    """Regular plan, growth option: what a distributor's client holds, after costs. One row a scheme."""
-    full, cat, amc, found, at = plan_names(), None, "", {}, {}
+    """Regular plan, growth option: what a distributor's client holds, after costs."""
+    cat, amc, out = None, "", {}
     for line in get("https://portal.amfiindia.com/spages/NAVAll.txt", timeout=60).decode("utf-8", "replace").splitlines():
         p = [x.strip() for x in line.split(";")]
         if len(p) == 1 and p[0]:
@@ -52,36 +41,15 @@ def universe():
                 cat = category(p[0])
             else:
                 amc = p[0].replace(" Mutual Fund", "")
-        elif cat and len(p) == 8:
+        elif cat and len(p) == 8 and "regular" in p[4].lower() and "growth" in p[5].lower() and "direct" not in (p[3] + p[5]).lower() and "segregated" not in p[3].lower():
             try:
                 nav, d = float(p[6]), day(p[7])
             except ValueError:
                 continue
-            if nav <= 0 or d < today - dt.timedelta(days=7):
-                continue
-            name = tidy(p[3])
-            at.setdefault(name.lower(), (name, cat))
-            long = full.get(p[0], "").lower()
-            rest = long.replace(re.sub(r"\s*\(.*?\)", "", p[3]).strip().lower(), " ", 1).replace("dividend yield", " ")  # a scheme's own name may hold words such as Dividend Yield
-            plan, option = p[4].lower() or rest, p[5].lower() or rest
-            if re.search(OTHER, f"{plan} {option} {rest}") or not re.search("growth|cumulative", option):
-                continue
-            found.setdefault((amc, name), []).append((bool(re.search(OLD_PLAN, f"{plan} {option} {rest}")), "regular" in rest, p[0], nav, d, long, cat))
-    out = {}
-    for (amc, name), rows in found.items():
-        for old, _, code, nav, d, long, cat in sorted(rows):
-            own = at.get(re.split(r"\s*-\s*", long)[0])
-            if own and own[0].lower() != name.lower():  # AMFI has filed another scheme's plan here
-                out[code] = dict(n=own[0], amc=amc, g=own[1][0], c=own[1][1], nav=nav, d=d)
-        code, nav, d, cat = next(((r[2], r[3], r[4], r[6]) for r in sorted(rows) if r[2] not in out), (None,) * 4)
-        if code:
-            out[code] = dict(n=name, amc=amc, g=cat[0], c=cat[1], nav=nav, d=d)
-    names = {u["c"] for u in out.values() if u["g"] == "Debt"}
-    for u in out.values():  # a debt fund's name must hold its category, so a misfiled one shows
-        if u["g"] == "Debt" and not u["c"].startswith("10-year"):
-            said = [c for c in names if u["n"].lower().endswith(f" {c} fund".lower())]
-            u["c"] = max(said, key=len) if said else u["c"]
-    if len(out) < 900:
+            if nav > 0 and d >= today - dt.timedelta(days=7):
+                name = tidy(p[3])
+                out[p[0]] = dict(n=name, amc=amc, g=cat[0], c=cat[1], nav=nav, d=d)
+    if len(out) < 800:
         raise RuntimeError(f"only {len(out)} schemes in AMFI's NAV file")
     return out
 
@@ -128,7 +96,6 @@ def performance():
     os.makedirs("state", exist_ok=True)
     json.dump(held, open(NAVS, "w"), separators=(",", ":"))
     M = [held[x.isoformat()] for x in ends]
-    same_day = navs_on(last, codes, equity)  # liquid funds also publish at weekends, so take every NAV of one day
     cats = {}
     for k, u in U.items():
         cats.setdefault((u["g"], u["c"]), []).append(k)
@@ -140,7 +107,7 @@ def performance():
         seen = {}
         for k in ks:
             u = U[k]
-            r = [None if k not in base[p] else round(((same_day.get(k, u["nav"]) / base[p][k]) ** (1 / y) - 1) * 100, 2) for p, y in (("3m", 1), ("6m", 1), ("1y", 1), ("3y", 3), ("5y", 5))]
+            r = [None if k not in base[p] else round(((u["nav"] / base[p][k]) ** (1 / y) - 1) * 100, 2) for p, y in (("3m", 1), ("6m", 1), ("1y", 1), ("3y", 3), ("5y", 5))]
             w = [(a, b) for a, b in zip(roll[k], mid) if a is not None and b is not None]
             ahead = round(sum(a > b for a, b in w) / len(w) * 100) if len(w) >= 24 else None
             path = [m.get(k) for m in M[-37:]]
