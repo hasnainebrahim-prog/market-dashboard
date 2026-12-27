@@ -1,45 +1,70 @@
-import urllib.request as u, json, io, zipfile, datetime as dt, concurrent.futures as cf
+import urllib.request as u, json, re, io, csv, datetime as dt, subprocess, sys, concurrent.futures as cf
 UA={"User-Agent":"market-dashboard/1.0 (personal feed reader)"}
-N="https://nsearchives.nseindia.com/"; A="https://www.nseindia.com/api/"
-F="https://fred.stlouisfed.org/graph/fredgraph.csv?cosd=2026-08-01&id="
-S="https://www.sebi.gov.in/"
+def g(x,h=UA): return u.urlopen(u.Request(x,headers=h),timeout=25).read()
+def sec(name,f):
+    print("@@",name,flush=True)
+    try: f()
+    except Exception as e: print("  FAIL",repr(e)[:200],flush=True)
 P="https://portal.amfiindia.com/"; M="https://www.amfiindia.com/"
-T={
-"sebi_rss":S+"sebirss.xml","sebi_mf1":S+"sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=16&smid=0","sebi_filings":S+"filings/mutual-funds.html","sebi_mfl":S+"sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=39&smid=0","sebi_list3":S+"sebiweb/home/HomeAction.do?doListing=yes&sid=3",
-"sebi_robots":S+"robots.txt","amfi_robots":M+"robots.txt","pamfi_robots":P+"robots.txt",
-"amfi_xls":P+"spages/amnov2026repo.xls","amfi_pdf":P+"spages/amnov2026repo.pdf","amfi_nfo":M+"new-fund-offer","amfi_nfo2":M+"otherdata/new-fund-offers","amfi_home":M,"nav":P+"spages/NAVAll.txt","navopen":P+"spages/NAVOpen.txt","sch":P+"DownloadSchemeData_Po.aspx?mf=0",
-"amfi_aum":M+"api/average-aum-fundwise","mfapi":"https://api.mfapi.in/mf/latest",
-"idx":N+"content/indices/ind_close_all_24122026.csv",
-"bhav":N+"products/content/sec_bhavdata_full_24122026.csv",
-"52w":N+"content/CM_52_wk_High_low_24122026.csv",
-"poi":N+"content/nsccl/fao_participant_oi_24122026.csv",
-"fo":N+"content/fo/BhavCopy_NSE_FO_0_0_0_20261224_F_0000.csv.zip",
-"n500":N+"content/indices/ind_nifty500list.csv",
-"bulk":N+"content/equities/bulk.csv","block":N+"content/equities/block.csv",
-"evcal":A+"event-calendar","board":A+"corporate-board-meetings?index=equities","ca":A+"corporates-corporateActions?index=equities",
-"ipo":A+"ipo-current-issue","ipoup":A+"all-upcoming-issues?category=ipo",
-"bis":"https://stats.bis.org/api/v1/data/WS_CBPOL/D.IN+US+XM+GB+JP+CN+AU+CA?lastNObservations=2&format=csv",
-"rbihome":"https://www.rbi.org.in/","ccil":"https://www.ccilindia.com/web/ccil/tenorwise-indicative-yields","fbil":"https://www.fbil.org.in/",
-"stoxx":"https://www.stoxx.com/document/Indices/Current/HistoricalData/h_sx5e.txt",
-"cu":"https://api.gold-api.com/price/HG","xpt":"https://api.gold-api.com/price/XPT","eth":"https://api.gold-api.com/price/ETH",
-"fxsyms":"https://api.frankfurter.dev/v1/latest?base=USD",
-"dbn_cpi":"https://api.db.nomics.world/v22/series/IMF/CPI/M.IN.PCPI_PC_CP_A_PT?observations=1",
-"robots_bis":"https://stats.bis.org/robots.txt","robots_ccil":"https://www.ccilindia.com/robots.txt","robots_rbi":"https://www.rbi.org.in/robots.txt","robots_nse":"https://www.nseindia.com/robots.txt","robots_nsea":N+"robots.txt",
-}
-ids="T10Y2Y T10YIE DFII10 BAMLH0A0HYM2 BAMLC0A0CM SOFR DFEDTARU DFEDTARL MORTGAGE30US DTWEXBGS CPIAUCSL CPILFESL PCEPILFE UNRATE PAYEMS A191RL1Q225SBEA ICSA UMCSENT INDIRLTLT01STM INDCPIALLMINMEI INDPRINTO01GYSAM DHHNGSP PCOPPUSDM PALUMUSDM ECBDFR DEXCHUS IRSTCI01INM156N NASDAQ100".split()
-for i in ids: T["F_"+i]=F+i
-def one(k):
-    try:
-        b=u.urlopen(u.Request(T[k],headers={} if k[:2]=="F_" else UA),timeout=25).read()
-        if b[:2]==b"PK":
-            z=zipfile.ZipFile(io.BytesIO(b)); b=z.read(z.namelist()[0])
-        t=b.decode("utf-8","replace")
-        if k[:2]=="F_": L=t.strip().splitlines(); return k,"OK "+L[0]+" | "+" | ".join(L[-2:])
-        if k=="rbihome":
-            import re; x=re.sub(r"<script.*?</script>|<[^>]+>"," ",t,flags=re.S); x=re.sub(r"\s+"," ",x); i=x.find("Repo Rate"); return k,f"OK {len(t)} "+x[max(0,i-300):i+1800]
-        if k in("sebi_mf1","sebi_mfl","sebi_filings","sebi_list3","amfi_nfo","amfi_nfo2","amfi_home"):
-            import re; h=re.findall(r'href=["\']([^"\']+)["\'][^>]*>\s*([^<]{4,120})',t); h=[x for x in h if re.search("fund|nfo|filing|aum|scheme",str(x),re.I)]; return k,f"OK {len(t)} title={re.findall('<title>(.*?)</title>',t,re.S)[:1]} "+str(h[:22])[:2200]
-        return k,f"OK {len(t)} "+t[:900 if k!="idx" else 1500].replace("\n"," / ")
-    except Exception as e: return k,"FAIL "+str(e)[:120]
-with cf.ThreadPoolExecutor(6) as p:
-    for k,r in p.map(one,T): print("@@",k,r,flush=True)
+def xls():
+    subprocess.run([sys.executable,"-m","pip","-q","install","xlrd"],check=True); import xlrd
+    s=xlrd.open_workbook(file_contents=g(P+"spages/amnov2026repo.xls")).sheet_by_index(0)
+    for r in range(s.nrows):
+        v=[str(c)[:42] for c in s.row_values(r) if c!=""]
+        if v: print("  ",r,"|".join(v))
+sec("xls",xls)
+def sch():
+    R=list(csv.reader(io.StringIO(g(P+"DownloadSchemeData_Po.aspx?mf=0").decode("utf-8","replace"))))
+    print("  ",R[0]); 
+    def d(x):
+        for f in("%d-%b-%Y","%d-%m-%Y","%d/%m/%Y"):
+            try: return dt.datetime.strptime(x.strip(),f).date()
+            except: pass
+    rec=sorted([(str(d(r[7])),str(d(r[8])),r[0],r[2],r[3],r[4]) for r in R[1:] if len(r)>8 and d(r[7]) and d(r[7])>dt.date(2026,11,25)])
+    print("  ",len(rec)); [print("  ",x) for x in rec[-60:]]
+sec("sch",sch)
+def aum():
+    for q in ["?fy_id=1","?fyId=1","?fyId=1&periodId=2&strType=Typewise&MF_ID=0","?strType=Categorywise&fyId=1&periodId=1&MF_ID=0","?fyId=1&strType=Fundwise"]:
+        try: print("  ",q,g(M+"api/average-aum-fundwise"+q).decode()[:700])
+        except Exception as e: print("  ",q,e)
+sec("aum",aum)
+def pages():
+    t=g(M+"new-fund-offer").decode("utf-8","replace"); i=[m.start() for m in re.finditer("NFO|New Fund Offer",t)]
+    print("  ",len(i)); [print("  ..",re.sub(r"\s+"," ",re.sub("<[^>]+>"," ",t[k-80:k+260]))) for k in i[:6]]
+    js=set(re.findall(r'src="(/_next/[^"]+\.js)"',t)); api=set()
+    def f(j):
+        try: return set(re.findall(r'["\'`](/?api/[A-Za-z0-9_/\-?=&${}.]+)',g(M+j[1:]).decode("utf-8","replace")))
+        except Exception: return set()
+    with cf.ThreadPoolExecutor(8) as p:
+        for a in p.map(f,js): api|=a
+    print("  apis",len(js),sorted(api))
+    x=re.sub(r"\\","",t); [print("  data",x[m.start()-100:m.start()+500]) for m in list(re.finditer(r"(?i)(launch|open)_?date",x))[:3]]
+sec("nfo page",pages)
+def sebi():
+    t=g("https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=39&smid=0").decode("utf-8","replace")
+    i=t.find("filings/mutual-funds/dec-2026"); print("  ",t[i-700:i+900]); print("  n",len(re.findall("filings/mutual-funds/[a-z]{3}-2026",t)))
+sec("sebi",sebi)
+def poi(): print(g("https://nsearchives.nseindia.com/content/nsccl/fao_participant_oi_24122026.csv").decode())
+sec("poi",poi)
+def feeds():
+    for x in ["https://www.moneycontrol.com/rss/mfnews.xml","https://www.business-standard.com/rss/markets/mutual-fund-10611.rss","https://cafemutual.com/rss","https://www.financialexpress.com/money/mutual-funds/feed/","https://www.livemint.com/rss/money","https://www.livemint.com/rss/mutual-funds","https://economictimes.indiatimes.com/mf/rssfeeds/359241701.cms","https://economictimes.indiatimes.com/mf/mf-news/rssfeeds/1107225967.cms","https://www.thehindubusinessline.com/portfolio/mutual-funds/feeder/default.rss","https://www.thehindubusinessline.com/markets/mutual-funds/feeder/default.rss","https://www.etmoney.com/rss","https://www.angelone.in/news/rss.xml","https://www.financialexpress.com/market/feed/","https://www.moneycontrol.com/robots.txt","https://www.financialexpress.com/robots.txt","https://www.business-standard.com/robots.txt"]:
+        try:
+            t=g(x).decode("utf-8","replace"); T=re.findall(r"<title>(.*?)</title>",t,re.S); print("  ",x,len(T),[re.sub(r"<!\[CDATA\[|\]\]>","",a).strip()[:90] for a in T[1:9]] if "robots" not in x else t[:500].replace("\n","/"), re.findall("<pubDate>(.*?)</pubDate>",t)[:1])
+        except Exception as e: print("  ",x,str(e)[:90])
+sec("feeds",feeds)
+def rbi():
+    t=g("https://www.rbi.org.in/").decode("utf-8","replace"); i=t.find("Government Securities Market"); print(re.sub(r"\s+"," ",t[i-200:i+2500]))
+sec("rbi",rbi)
+def bis():
+    for x in ["https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.IN+US+XM+GB+JP+CN?lastNObservations=1&format=csv","https://stats.bis.org/api/v1/data/WS_CBPOL/D.IN+US+XM+GB+JP+CN/all?lastNObservations=1&format=csv"]:
+        try: print(g(x,{**UA,"Accept":"*/*"}).decode()[:1500])
+        except Exception as e: print("  ",e)
+sec("bis",bis)
+def dbn():
+    j=json.loads(g("https://api.db.nomics.world/v22/series/IMF/CPI/M.IN.PCPI_PC_CP_A_PT?observations=1&metadata=0")); s=j["series"]["docs"][0]; print(s["period"][-3:],s["value"][-3:])
+sec("dbn",dbn)
+def cp():
+    for x in ["https://api.mospi.gov.in/api/cpi/getCPIIndex?base_year=2024&year=2026&month_code=11&limit=3","https://cdn.cboe.com/api/global/us_indices/daily_prices/SKEW_History.csv"]:
+        try: print(x,g(x).decode()[-300:])
+        except Exception as e: print("  ",x,e)
+sec("cp",cp)
