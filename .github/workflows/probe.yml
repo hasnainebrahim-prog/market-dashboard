@@ -3,10 +3,16 @@ on: {push: {branches: [probe]}}
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: state, key: "probe-${{ github.run_id }}", restore-keys: probe-}
       - run: |
-          pip -q install xlrd==2.0.1 openpyxl
-          echo "aW1wb3J0IHVybGxpYi5yZXF1ZXN0LHVybGxpYi5wYXJzZSxyZSxodHRwLmNvb2tpZWphcixqc29uClVBPXsiVXNlci1BZ2VudCI6Im1hcmtldC1kYXNoYm9hcmQvMS4wIChwZXJzb25hbCBmZWVkIHJlYWRlcikifQpvcD11cmxsaWIucmVxdWVzdC5idWlsZF9vcGVuZXIodXJsbGliLnJlcXVlc3QuSFRUUENvb2tpZVByb2Nlc3NvcihodHRwLmNvb2tpZWphci5Db29raWVKYXIoKSkpCmRlZiBnKHUsZGF0YT1Ob25lLHQ9MjUsaD17fSk6CiAgICB0cnk6CiAgICAgICAgcj1vcC5vcGVuKHVybGxpYi5yZXF1ZXN0LlJlcXVlc3QodSxoZWFkZXJzPXsqKlVBLCoqaH0sZGF0YT1kYXRhKSx0aW1lb3V0PXQpO2I9ci5yZWFkKCk7cHJpbnQoJ0BAT0snLHIuc3RhdHVzLGxlbihiKSxyLmhlYWRlcnMuZ2V0KCdjb250ZW50LXR5cGUnKSx1WzoxNzBdKTtyZXR1cm4gYi5kZWNvZGUoJ3V0Zi04JywncmVwbGFjZScpCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICAgICAgeD0nJwogICAgICAgIHRyeTogeD1lLnJlYWQoKVs6MjAwXQogICAgICAgIGV4Y2VwdCBFeGNlcHRpb246IHBhc3MKICAgICAgICBwcmludCgnQEBOTycsc3RyKGUpWzo4MF0seCx1WzoxNzBdKTtyZXR1cm4gJycKZGVmIHR4dCh0KTogcmV0dXJuIHJlLnN1YihyJ1xzKycsJyAnLHJlLnN1YihyJzxbXj5dKz4nLCcgJyxyZS5zdWIocic8KHNjcmlwdHxzdHlsZSkuKj88L1wxPicsJyAnLHQsZmxhZ3M9cmUuUykpKQpvbmU9bGFtYmRhIHMsbj05MDA6cmUuc3ViKHInXHMrJywnICcscylbOm5dCkE9J2h0dHBzOi8vYXBpLm1vc3BpLmdvdi5pbi9hcGkvY3BpL2dldENQSURhdGE/YmFzZV95ZWFyPTIwMjQmeWVhcj0yMDI2JkZvcm1hdD1KU09OJmxpbWl0PTEwMCcKaW1wb3J0IGNvbGxlY3Rpb25zCmZvciBxIGluICgnJywnJnBhZ2U9MicsJyZzZWN0b3JfY29kZT0zJywnJmxldmVsPURpdmlzaW9uJywnJm1vbnRoX2NvZGU9MTEnKToKICAgIHQ9ZyhBK3EpCiAgICBpZiBub3QgdDogY29udGludWUKICAgIGo9anNvbi5sb2Fkcyh0KTsgUj1qWydkYXRhJ107IHByaW50KCdAQGsnLHEsW2sgZm9yIGsgaW4gaiBpZiBrIT0nZGF0YSddLGouZ2V0KCdtZXRhX2RhdGEnKSBvciBqLmdldCgncGFnaW5hdGlvbicpLGxlbihSKSxjb2xsZWN0aW9ucy5Db3VudGVyKHJbJ21vbnRoJ10gZm9yIHIgaW4gUiksY29sbGVjdGlvbnMuQ291bnRlcihyWydzZWN0b3InXSBmb3IgciBpbiBSKSx7clsnZGl2aXNpb24nXSBmb3IgciBpbiBSfSkKICAgIHByaW50KCdAQGcnLFsoclsnbW9udGgnXSxyWydkaXZpc2lvbiddLHJbJ2dyb3VwJ10sclsnaW5mbGF0aW9uJ10sclsnaW5kZXgnXSkgZm9yIHIgaW4gUiBpZiByWydzZWN0b3InXT09J0NvbWJpbmVkJyBhbmQgcmUuc2VhcmNoKCdHZW5lcmFsfEZvb2QnLHJbJ2RpdmlzaW9uJ10gb3IgJycpIGFuZCBub3QgclsnY2xhc3MnXV1bOjMwXSkKcHJpbnQoJ0BAazI1JyxvbmUoZygnaHR0cHM6Ly9hcGkubW9zcGkuZ292LmluL2FwaS9jcGkvZ2V0Q1BJRGF0YT9iYXNlX3llYXI9MjAyNCZ5ZWFyPTIwMjUmRm9ybWF0PUpTT04mbGltaXQ9MjAnKSw1MDApKQo=" | base64 -d > x.py
-          python3 x.py
+          pip -q install xlrd==2.0.1
+          echo "cHJpbnQoIngiKQo=" | base64 -d > /tmp/x.py
+          python3 /tmp/x.py
+          if [ -f state/data.json ]; then cp state/data.json site/data.json; fi
+          time python3 refresh.py
+          cp site/data.json state/data.json
+          for f in data ranks moves; do echo; echo "@@B64$f"; gzip -9c site/$f.json | base64 -w 4000; echo "@@END"; done

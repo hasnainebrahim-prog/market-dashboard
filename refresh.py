@@ -2,7 +2,7 @@
 Each source is independent: if one fails, its last good values (and their dates) stay."""
 import csv, datetime as dt, email.utils, html, io, json, re, sys, urllib.error, xml.etree.ElementTree as ET
 from common import D, PATH, Q, add_quote, fred_csv, get, newer, nice, now, put
-import deep, funds
+import auto, deep, funds
 
 status = {}
 
@@ -172,14 +172,6 @@ def news():
     D["news"] = [dict(imp=3 if n < 3 else 2 if n < len(top) else 1, tag=i["tag"], date=i["t"].astimezone(dt.timezone(dt.timedelta(hours=5.5))).isoformat(timespec="minutes"),
                       h=i["h"], b=i["b"], why="", src=i["src"], url=i["url"]) for n, i in enumerate(order)]
 
-def manual():
-    """Hand-typed figures win over the carried-over copy, so an edit to manual.json shows at the next refresh."""
-    m = json.load(open("manual.json", encoding="utf-8"))
-    D["events"], D["india"] = m["events"], m["india"]
-    D["views"], D["viewsasof"], D["sifhouses"] = m["views"], m["viewsasof"], m["sifhouses"]
-    M = D.get("amfi", {})
-    D["mf"] = [[k, M.get(f"{dt.datetime.strptime(k, '%b %Y'):%Y-%m}", {}).get("aum"), v] for k, v in m["sip"].items()]
-
 def lead():
     """The line at the top of the page, built from the numbers so it cannot go stale."""
     def move(n, label):
@@ -191,7 +183,7 @@ def lead():
         f" Next big event: {e['e']} ({e['k']}), {nice(dt.date.fromisoformat(e['d']))}." if e else "")
     D.pop("leadAt", None)
 
-SOURCES = (fx, fred, cboe, treasury, nse, flows, metals, news) + deep.SOURCES + funds.SOURCES + (manual,)
+SOURCES = (fx, fred, cboe, treasury, nse, flows, metals, news) + deep.SOURCES + funds.SOURCES + auto.SOURCES + (auto.merge, auto.health)
 if __name__ == "__main__":
     for f in SOURCES:
         try:
