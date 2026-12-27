@@ -1,11 +1,11 @@
 """Scheme performance and specialised investment funds, both from AMFI's published NAVs.
 Rankings go to site/ranks.json, which the page loads only when it is needed. state/ keeps them and the month-end NAVs between runs."""
-import csv, datetime as dt, io, json, os, re, shutil, statistics as st
+import csv, datetime as dt, io, json, os, re, shutil, statistics as st, time
 from concurrent.futures import ThreadPoolExecutor
 from common import D, get, today
 from deep import clean, every, house
 
-NAVS, RANKS, MOVES = "state/navs2.json", "state/ranks.json", "state/moves.json"
+NAVS, RANKS, MOVES, ROLLING = "state/navs2.json", "state/ranks.json", "state/moves.json", "state/rolling.json"
 HISTORY = "https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx?frmdt={0:%d-%b-%Y}&todt={0:%d-%b-%Y}"
 day = lambda s: dt.datetime.strptime(s.strip(), "%d-%b-%Y").date()
 
@@ -113,7 +113,7 @@ def performance():
     codes, equity = set(U), {k for k, u in U.items() if u["g"] == "Equity"}
     last = max(u["d"] for k, u in U.items() if k in equity)
     ends, e = [], last.replace(day=1) - dt.timedelta(days=1)
-    for _ in range(49):  # four years: three years of one-year rolling returns
+    for _ in range(121):  # ten years: five years of five-year rolling returns
         ends.append(e)
         e = e.replace(day=1) - dt.timedelta(days=1)
     ends.reverse()
@@ -127,11 +127,13 @@ def performance():
             held[x.isoformat()] = v
     os.makedirs("state", exist_ok=True)
     json.dump(held, open(NAVS, "w"), separators=(",", ":"))
-    M = [held[x.isoformat()] for x in ends]
+    A = [held[x.isoformat()] for x in ends]
+    M = A[-49:]  # the last four years: three years of one-year returns
     same_day = navs_on(last, codes, equity)  # liquid funds also publish at weekends, so take every NAV of one day
     cats = {}
     for k, u in U.items():
         cats.setdefault((u["g"], u["c"]), []).append(k)
+    rolling(U, cats, ends, A)
     moves(U, cats, last, same_day, base, codes, equity)
     out = []
     for (g, c), ks in cats.items():
@@ -162,6 +164,21 @@ def performance():
     out.sort(key=lambda x: (order.index(x[0]), -len(x[2])))
     json.dump(dict(date=last.isoformat(), cats=out), open(RANKS, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     return f"ok, {sum(len(x[2]) for x in out)} schemes in {len(out)} categories, {len(need)} months fetched"
+
+def rolling(U, cats, ends, A):
+    """Returns over 1, 3 and 5 years, a year, for periods ending in each of the last 61 months. Goes to site/rolling.json.
+    A fund's list holds the month it starts at and then its returns in tenths of a percent. It is None where the fund is too young."""
+    def series(k, y):
+        path = [m.get(k) for m in A]
+        for i in range(len(path) - 1, 0, -1):  # nothing before a gap, or before a jump that only a change of face value explains
+            if path[i - 1] is None or path[i] is None or not .4 < path[i] / path[i - 1] < 2.5:
+                path[:i] = [None] * i
+                break
+        v = [round(((path[i] / path[i - 12 * y]) ** (1 / y) - 1) * 1000) if path[i] and path[i - 12 * y] else None for i in range(60, 121)]
+        at = next((i for i, x in enumerate(v) if x is not None), None)
+        return None if at is None or v[-1] is None else [at, *v[at:]]
+    out = [[g, c, [[U[k]["n"], house(U[k]["n"]) if U[k]["amc"] not in KNOWN() else U[k]["amc"], *(series(k, y) for y in (1, 3, 5))] for k in ks]] for (g, c), ks in cats.items()]
+    json.dump(dict(to=f"{ends[-1]:%Y-%m}", cats=out), open(ROLLING, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 def positions(now_navs, base, cats):
     """Place in its category over 1, 3 and 5 years for each fund. base: {years: navs}"""
@@ -194,7 +211,7 @@ KNOWN = lambda: {r[0] for r in D.get("amcs", {}).get("rows", [])}
 # ---- Specialised investment funds (SIFs) ----
 BRANDS = {"H-SIF": "HDFC", "Altiva": "Edelweiss", "iSIF": "ICICI Prudential", "Magnum": "SBI", "qsif": "quant", "Infinity": "Kotak Mahindra", "RedHex": "HSBC", "Titanium": "Tata", "Apex": "Aditya Birla Sun Life",
           "Dyna": "360 ONE", "Summit": "Invesco", "Prism": "Jio BlackRock", "Platinum": "Mirae Asset", "Arudha": "Bandhan", "Select": "Sundaram", "Sapphire": "Franklin Templeton",
-          "Diviniti": "ITI", "MSIF": "Mahindra Manulife", "Arthaya": "Union", "WSIF": "The Wealth Company", "Eminence": "AlphaGrep"}
+          "Diviniti": "ITI", "MSIF": "Mahindra Manulife", "Arthaya": "Union", "WSIF": "The Wealth Company", "Eminence": "AlphaGrep", "Numa": "Nuvama", "Accelerate": "Axis", "Classif": "UTI", "Endurance": "DSP"}
 
 def sif_month(y, m):
     import xlrd
@@ -263,13 +280,81 @@ def sifs():
 
 def rankings():
     """Publish the rankings at every run, though they are worked out only twice a day."""
-    if not (os.path.exists(RANKS) and os.path.exists(MOVES)):
+    if not all(os.path.exists(f) for f in (RANKS, MOVES, ROLLING)):
         D.setdefault("ran", {}).pop("performance", None)
     try:
         return performance()
     finally:
-        for f in (RANKS, MOVES):
+        for f in (RANKS, MOVES, ROLLING):
             if os.path.exists(f):
                 shutil.copy(f, "site/")
 
-SOURCES = (rankings, sifs)
+def plain(n):
+    """A name to match on: AMFI, SEBI and SIF360 write the same strategy in different ways."""
+    return re.sub(r"[^a-z0-9]", "", re.sub(r"\bsif\b(?!-)|fund|investment strategy", "", n.lower().replace("h-sif", "hsif"))).replace("longshort", "")
+
+@every(3)
+def launches():
+    """When each specialised fund was open for its first money. AMFI's scheme summary documents give the dates; SIF360 fills in those that AMFI does not hold."""
+    from pypdf import PdfReader
+    S = D.setdefault("sif", {})
+    L, tried = S.setdefault("launch", {}), S.setdefault("tried", {})
+    top = max((int(x["id"]) for x in L.values() if x.get("id")), default=40)
+    iso = lambda s: next((dt.datetime.strptime(s, f).date().isoformat() for f in ("%B %d, %Y", "%d %B, %Y", "%d %B %Y", "%b %d, %Y", "%d-%b-%Y", "%d/%m/%Y", "%d-%m-%Y", "%d %b %Y") if fits(s, f)), "")
+    began, read = time.monotonic(), 0
+    for i in range(top + 12, 0, -1):
+        gap = 1 if i > top - 6 else 14  # days between two tries of a document that is not there
+        if any(x.get("id") == i for x in L.values()) or time.monotonic() - began > 60 or (tried.get(str(i)) or "") > (today - dt.timedelta(days=gap)).isoformat():
+            continue
+        tried[str(i)] = today.isoformat()
+        try:
+            t = " ".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(get(f"https://portal.amfiindia.com/spages/SSD_S-{i}.pdf", timeout=30))).pages[:3])
+        except Exception:
+            time.sleep(.3)
+            continue
+        t = re.sub(r"\s+", " ", t)
+        pick = lambda a, b: (re.search(a + r"\s*:?\s*(.+?)\s+\d{1,2}\s+" + b, t, re.I) or ["", ""])[1].strip()
+        n = pick(r"\b1 (?:Fund Name|Name of (?:the )?(?:Investment )?(?:Strategy|Fund|Scheme))", "Option")
+        o, c = iso(tidy_date(pick("NFO Open Date", "NFO"))), iso(tidy_date(pick("NFO Close Date", "Allotment")))
+        if n and o:
+            old = next((k for k in L if plain(k) == plain(n)), None)
+            L.pop(old, None)
+            L[n] = dict(id=i, amc=brand(n), open=o, close=c, src="AMFI", url=f"https://portal.amfiindia.com/spages/SSD_S-{i}.pdf")
+            read += 1
+        time.sleep(.3)
+    year = today.year
+    def near(s):
+        """A date that SIF360 prints without its year, such as 22 Dec."""
+        ds = [dt.datetime.strptime(f"{s} {y}", "%d %b %Y").date() for y in (year - 1, year, year + 1)]
+        return min(ds, key=lambda d: abs((d - today).days)).isoformat()
+    text = lambda u: re.sub(r"\s+", " ", clean(re.sub(r"<(script|style).*?</\1>", " ", get("https://www.sif360.com/sifTracker/" + u, timeout=30).decode("utf-8", "replace"), flags=re.S)))
+    note = ""
+    try:
+        a, b = text("liveNfo"), text("upcomingNfo")
+        found = [(n, h, near(o), near(c)) for n, h, c, o in re.findall(r"Closed (?!\d)([^:]{5,80}?(?:Fund|Short)) ([A-Z][\w &]{2,30}?) Mutual Fund Closed (\d+ [A-Z][a-z]{2}) Opened (\d+ [A-Z][a-z]{2})", a)]
+        found += [(n, h, near(o), near(c)) for n, h, o, c in re.findall(r"(?:Opening soon|AMC site : [^:]{5,80}?(?:Fund|Short)) ([^:]{5,80}?(?:Fund|Short)) ([A-Z][\w &]{2,30}?) Mutual Fund Opens (\d+ [A-Z][a-z]{2}) In \d+ days?, closes (\d+ [A-Z][a-z]{2})", b)]
+        found += [(n, h, "", "") for n, h in re.findall(r"(?:dates awaited|AMC site : [^:]{5,80}?(?:Fund|Short)) ([^:]{5,80}?(?:Fund|Short)) ([A-Z][\w &]{2,30}?) Mutual Fund NFO dates pending", b)]
+        o = a[a.find("Open for subscription"):a.find("Recently closed")]
+        found += [(n, h, near(x) if x else today.isoformat(), near(c)) for n, h, c, x in re.findall(r"([A-Z][^:]{5,80}?(?:Fund|Short)) ([A-Z][\w &]{2,30}?) Mutual Fund Closes (\d+ [A-Z][a-z]{2})(?:.{0,30}?Opened (\d+ [A-Z][a-z]{2}))?", o)]
+        for n, h, op, cl in found:
+            old = next((k for k in L if plain(k) == plain(n)), None)
+            if old and (L[old]["src"] == "AMFI" or not op and L[old]["open"]):
+                continue
+            L.pop(old, None)
+            L[n] = dict(amc=house(h), open=op, close=cl, src="SIF360", url="https://www.sif360.com/sifTracker/" + ("upcomingNfo" if op > today.isoformat() or not op else "liveNfo"))
+        note = f", {len(found)} on SIF360"
+    except Exception as e:
+        note = f", SIF360 {e}"[:60]
+    S["launchat"] = today.isoformat()
+    return f"ok, {len(L)} launches, {read} read at AMFI{note}"
+
+def fits(s, f):
+    try:
+        return bool(dt.datetime.strptime(s, f))
+    except ValueError:
+        return False
+
+tidy_date = lambda s: re.sub(r"(\d)(st|nd|rd|th)\b", r"\1", re.sub(r"\s+", " ", s.replace(" ,", ","))).strip(" .:")
+brand = lambda n: next((a for b, a in BRANDS.items() if n.lower().startswith(b.lower())), n.split()[0])
+
+SOURCES = (rankings, sifs, launches)

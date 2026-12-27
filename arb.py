@@ -1,0 +1,98 @@
+"""Arbitrage spreads: the gap between stock futures and share prices, worked out from NSE's end-of-day files.
+Arbitrage funds buy a share and sell its future, so this gap is what they can lock in. Older days are filled in over several runs."""
+import csv, datetime as dt, io, json, os, time, urllib.error, zipfile
+from common import D, get, today
+from deep import NSE, num
+
+HELD, DAYS, BUDGET = "state/arb.json", 135, 80  # trading days kept, seconds for one run
+
+def fetch(url):
+    """NSE refuses a request now and then, so try three times."""
+    for wait in (2, 5, None):
+        try:
+            return get(url, timeout=30)
+        except urllib.error.HTTPError as e:
+            if e.code == 404 or wait is None:
+                raise
+            time.sleep(wait)
+
+def one_day(d):
+    """Spreads of one trading day, weighted by the value of open positions."""
+    z = zipfile.ZipFile(io.BytesIO(fetch(f"{NSE}content/fo/BhavCopy_NSE_FO_0_0_0_{d:%Y%m%d}_F_0000.csv.zip")))
+    S = {}
+    for r in csv.DictReader(io.TextIOWrapper(z.open(z.namelist()[0]), "utf-8")):
+        if r["FinInstrmTp"] == "STF":
+            fut, spot, oi = num(r["SttlmPric"]), num(r["UndrlygPric"]), num(r["OpnIntrst"])
+            if fut and spot and r["XpryDt"] > d.isoformat() or fut and spot and r["XpryDt"] == d.isoformat():
+                S.setdefault(r["TckrSymb"], {})[r["XpryDt"]] = (fut, spot, oi, oi * fut / 1e7)
+    exp = sorted({x for v in S.values() for x in v})
+    if len(S) < 100 or len(exp) < 2:
+        raise RuntimeError("futures file has a new shape")
+    def gap(x, base):
+        rows = []
+        for s, v in S.items():
+            if x in v and (base is None or base in v) and v[x][2]:
+                under = v[x][1] if base is None else v[base][0]
+                g = (v[x][0] / under - 1) * 100
+                if abs(g) < 6:  # a wider gap is a split, a merger or a stale price
+                    rows.append((g, v[x][3], s))
+        w = sum(r[1] for r in rows)
+        return round(sum(r[0] * r[1] for r in rows) / w, 3) if w else None, rows
+    near, rows = gap(exp[0], None)
+    nxt, more = gap(exp[1], None)
+    roll, _ = gap(exp[1], exp[0])
+    value = [round(sum(v[x][3] for v in S.values() if x in v)) for x in exp[:3]]
+    left = lambda x: (dt.date.fromisoformat(x) - d).days
+    use, x = (rows, exp[0]) if left(exp[0]) >= 7 else (more, exp[1])
+    big = sorted((r for r in use if r[1] >= 300), key=lambda r: r[0])
+    who = {}
+    for r in csv.DictReader(io.StringIO("\n".join(fetch(f"{NSE}content/nsccl/fao_participant_oi_{d:%d%m%Y}.csv").decode("utf-8", "replace").splitlines()[1:]))):
+        r = {k.strip(): (v or "").strip() for k, v in r.items() if k}
+        if r.get("Client Type") in ("Client", "DII", "FII", "Pro"):
+            who[r["Client Type"]] = [int(num(r["Future Stock Long"])), int(num(r["Future Stock Short"]))]
+    row = dict(e=exp[:2], near=near, next=nxt, roll=roll, oi=value, who=who, n=len(rows))
+    return row, dict(x=x, days=left(x), wide=[[r[2], round(r[0], 2), round(r[1])] for r in big[::-1][:10]], thin=[[r[2], round(r[0], 2), round(r[1])] for r in big[:10]])
+
+def spreads():
+    H = json.load(open(HELD)) if os.path.exists(HELD) else {"days": {}, "shut": []}
+    A = D.setdefault("arb", {})
+    began, got, d, bad = time.monotonic(), 0, max(dt.date.fromisoformat(k) for k in D["ix"]), 0
+    last, count = d, 0
+    while count < DAYS and (last - d).days < DAYS * 2:
+        k = d.isoformat()
+        if d.weekday() < 5 and k not in H["shut"]:
+            if k not in H["days"]:
+                if time.monotonic() - began > BUDGET or bad > 3:
+                    break
+                try:
+                    H["days"][k], stocks = one_day(d)
+                    got += 1
+                    if d == last:
+                        A["stocks"] = stocks
+                except urllib.error.HTTPError as e:
+                    if e.code == 404:
+                        H["shut"].append(k)
+                        count -= 1
+                    else:
+                        bad += 1
+            count += 1
+        d -= dt.timedelta(days=1)
+    H["days"] = dict(sorted(H["days"].items())[-DAYS:])
+    H["shut"] = [k for k in H["shut"] if k >= min(H["days"], default="0")]
+    os.makedirs("state", exist_ok=True)
+    json.dump(H, open(HELD, "w"), separators=(",", ":"))
+    A["days"] = H["days"]
+    # What funds got as they moved from one contract to the next: the last five trading days before each expiry.
+    A["expiry"] = []
+    ds = sorted(H["days"])
+    for x in sorted({H["days"][k]["e"][0] for k in ds}):
+        w = [k for k in ds if H["days"][k]["e"][0] == x][-5:]
+        r = [H["days"][k]["roll"] for k in w if H["days"][k]["roll"] is not None]
+        if x in H["days"] and len(w) == 5 and r:
+            z = H["days"][x]
+            nxt = z["e"][1]
+            A["expiry"].append(dict(x=x, to=nxt, roll=round(sum(r) / len(r), 3), days=(dt.date.fromisoformat(nxt) - dt.date.fromisoformat(x)).days,
+                                    moved=round(sum(z["oi"][1:]) / sum(z["oi"]) * 100), oi=sum(z["oi"]), who=z["who"]))
+    return f"ok, {len(H['days'])} days, {got} fetched, {len(A['expiry'])} expiries" + (f", {bad} refused" if bad else "")
+
+SOURCES = (spreads,)
