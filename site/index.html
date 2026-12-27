@@ -14,7 +14,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .bar{display:flex;align-items:center;gap:4px 14px;padding:6px 14px 0;flex-wrap:wrap}
 h1{font-size:18px;margin:0;color:var(--acc)}#asof{color:var(--mut);font-size:13px}
 nav{display:flex;gap:2px;margin-left:14px}
-nav button{background:none;border:0;border-bottom:2px solid transparent;min-height:44px;padding:0 11px;color:var(--mut);white-space:nowrap}
+nav button{flex:none;background:none;border:0;border-bottom:2px solid transparent;min-height:44px;padding:0 11px;color:var(--mut);white-space:nowrap}
 nav button[aria-pressed=true]{color:var(--ink);border-color:var(--acc)}
 #q{margin-left:auto;background:var(--pan);border:1px solid var(--line);padding:0 12px;height:36px;width:220px;font-size:16px}
 .tape{display:flex;overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:none}
@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font
 th{font-weight:400;color:var(--mut);font-size:13px}td:first-child,th:first-child{text-align:left;padding-left:0}td svg{display:inline-block;vertical-align:middle}
 .scroll{max-height:420px;overflow:auto}
 details{border-bottom:1px solid var(--line)}details.fig{border:0;margin-top:8px}summary{cursor:pointer;padding:9px 0;list-style:none}summary::-webkit-details-marker{display:none}.fig>summary{color:var(--acc);font-size:14px}
-summary>span,summary>small{display:block}details p{margin:0 0 8px}.big{font-weight:600}.src{color:var(--acc);display:inline-block;padding:4px 0 12px;font-size:14px}
+summary>span,summary small{display:block}details p{margin:0 0 8px}.big{font-weight:600}.src{color:var(--acc);display:inline-block;padding:4px 0 12px;font-size:14px}
 .ev{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.ev time{color:var(--mut);font-size:13px}
 .more{background:var(--bg);border:1px solid var(--line);min-height:44px;width:100%;margin-top:10px}
 svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mut);font-size:12px}
@@ -78,16 +78,16 @@ function bars(rows,color){const g=el('div','hb'),hi=Math.max(0,...rows.map(r=>r.
  for(const r of rows){const i=el('i',r.v<0?'n':''),w=Math.abs(r.v)/W*100,u=el('u');i.style.cssText=`width:max(2px,${w}%);background:${r.c||color||(r.v<0?'var(--dn)':'var(--up)')};`+(r.v<0?`right:${100-z}%`:`left:${z}%`);u.style.left=z+'%';
   g.append(el('span','nm'+(r.me?' me':''),r.u?link(r.u,r.n):r.n),hint(el('span','t',u,i),r.x||r.n+': '+r.t),el('span','v',r.t))}return g}
 const drawn=[],chart=(h,label,f)=>{const s=document.createElementNS(NS,'svg');s.setAttribute('height',h);s.setAttribute('role','img');s.setAttribute('aria-label',label);const go=()=>{const w=s.clientWidth;if(w&&s.dataset.w!=w){s.dataset.w=w;s.replaceChildren();f(s,w,h)}};drawn.push(go);return s};
-const ticks=(lo,hi,n=3)=>{const r=(hi-lo)/n||1,p=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].map(m=>m*p).find(x=>x>=r),o=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+s*1e-6;v+=s)o.push(+v.toFixed(10));return o};
+const ticks=(lo,hi,n=4)=>{const r=(hi-lo)/n||1,p=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].map(m=>m*p).find(x=>x>=r),o=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+s*1e-6;v+=s)o.push(+v.toFixed(10));return o};
 // Lines. ser: [{n,c,p:[[x,y]]}]. x is a place on a shared list of labels.
 function lines(ser,labs,fmt,{h=170,xs,zero}={}){return chart(h,ser.map(s=>s.n+', latest '+fmt(s.p.at(-1)[1])).join('; '),(s,w)=>{const all=ser.flatMap(a=>a.p.map(p=>p[1]));let lo=Math.min(...all,...(zero?[0]:[])),hi=Math.max(...all);const pad=(hi-lo||1)*.08;lo-=lo==0?0:pad;hi+=pad;const L=46,R=12,X=i=>L+(xs?xs[i]:i/(labs.length-1||1))*(w-L-R),Y=v=>8+(hi-v)/(hi-lo)*(h-34);
- ticks(lo,hi).forEach(v=>{sv(s,'line',{x1:L,x2:w-R,y1:Y(v),y2:Y(v),stroke:'var(--line)'});sv(s,'text',{x:L-6,y:Y(v)+4,'text-anchor':'end'},fmt(v,1))});
+ ticks(lo,hi).forEach(v=>{sv(s,'line',{x1:L,x2:w-R,y1:Y(v),y2:Y(v),stroke:'var(--line)'});sv(s,'text',{x:L-6,y:Y(v)+4,'text-anchor':'end'},fmt(v))});
  const n=xs?1:Math.ceil(labs.length/Math.max(2,Math.floor((w-L)/75)));let last=-99;labs.forEach((t,i)=>{if((labs.length-1-i)%n==0&&X(i)-last>30){last=X(i);sv(s,'text',{x:X(i),y:h-6,'text-anchor':i==labs.length-1?'end':i?'middle':'start'},t)}});
  ser.forEach(a=>{sv(s,'polyline',{points:a.p.map(p=>X(p[0])+','+Y(p[1])).join(' '),fill:'none',stroke:a.c,'stroke-width':2,'stroke-linejoin':'round'});const e=a.p.at(-1);(xs?a.p:[e]).forEach(p=>sv(s,'circle',{cx:X(p[0]),cy:Y(p[1]),r:4,fill:a.c,stroke:'var(--pan)','stroke-width':2}))});
  const c=sv(s,'line',{y1:8,y2:h-26,stroke:'var(--mut)',visibility:'hidden'}),r=sv(s,'rect',{x:0,y:0,width:w,height:h,fill:'transparent'});r.addEventListener('pointermove',e=>{const m=e.clientX-s.getBoundingClientRect().left;let b=0;labs.forEach((_,i)=>{if(Math.abs(X(i)-m)<Math.abs(X(b)-m))b=i});c.setAttribute('x1',X(b));c.setAttribute('x2',X(b));c.setAttribute('visibility','visible');show(e.clientX,e.clientY,labs[b]+' · '+ser.map(a=>{const p=a.p.find(p=>p[0]==b);return p?(ser.length>1?a.n+' ':'')+fmt(p[1]):''}).filter(Boolean).join(' · '))});r.addEventListener('pointerleave',()=>{hide();c.setAttribute('visibility','hidden')})})}
 // Columns in groups. ser: [{n,c,v:[]}]
 function cols(cats,ser,fmt,h=170){return chart(h,ser.map(a=>a.n+': '+cats.map((c,i)=>c+' '+fmt(a.v[i])).join(', ')).join('; '),(s,w)=>{const all=ser.flatMap(a=>a.v),hi=Math.max(0,...all),lo=Math.min(0,...all),L=46,W=w-L,g=W/cats.length,b=Math.min(24,(g-6)/ser.length-2),Y=v=>10+(hi-v)/(hi-lo||1)*(h-38);
- ticks(lo,hi).forEach(v=>{sv(s,'line',{x1:L,x2:w,y1:Y(v),y2:Y(v),stroke:v?'var(--line)':'var(--mut)'});sv(s,'text',{x:L-6,y:Y(v)+4,'text-anchor':'end'},fmt(v,1))});const n=Math.ceil(42/g);
+ ticks(lo,hi).forEach(v=>{sv(s,'line',{x1:L,x2:w,y1:Y(v),y2:Y(v),stroke:v?'var(--line)':'var(--mut)'});sv(s,'text',{x:L-6,y:Y(v)+4,'text-anchor':'end'},fmt(v))});const n=Math.ceil(42/g);
  cats.forEach((c,i)=>{const x=L+g*(i+.5);if((cats.length-1-i)%n==0)sv(s,'text',{x,y:h-6,'text-anchor':'middle'},c);ser.forEach((a,j)=>{const v=a.v[i],t=Math.max(1.5,Math.abs(Y(v)-Y(0))),k=Math.min(4,t),l=x+(j-ser.length/2)*(b+2)+1,y=Y(0),e=v<0?y+t:y-t,q=v<0?-k:k;sv(s,'path',{d:`M${l},${y}V${e+q}Q${l},${e} ${l+k},${e}H${l+b-k}Q${l+b},${e} ${l+b},${e+q}V${y}Z`,fill:a.c||(v<0?'var(--dn)':'var(--up)')})});hint(sv(s,'rect',{x:x-g/2,y:0,width:g,height:h,fill:'transparent'}),c+' · '+ser.map(a=>(ser.length>1?a.n+' ':'')+fmt(a.v[i])).join(' · '))})})}
 const spark=(v,w=64,h=20)=>{if(!v||v.length<3)return'';const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.setAttribute('aria-hidden','true');s.style.cssText=`width:${w}px;height:${h}px`;const lo=Math.min(...v),r=Math.max(...v)-lo||1;sv(s,'polyline',{points:v.map((y,i)=>2+i*(w-4)/(v.length-1)+','+(h-2-(y-lo)/r*(h-4))).join(' '),fill:'none',stroke:'var(--mut)','stroke-width':1.5});return s};
 const tile=(n,v,sub,sp)=>el('div','tile',el('small','',n),el('b','',v),el('small','',sub||''),sp?spark(sp,120,28):null);
@@ -154,14 +154,14 @@ rates(){const T=[...new Set(D.yields.map(y=>y.n))].map(n=>[n,/M$/.test(n)?parseF
  D.rbi?panel('RBI’s other rates','From RBI’s front page',bars(Object.entries(D.rbi).map(([n,v])=>({n:n.replace(' Rate','').replace(' Facility',''),v,t:v.toFixed(2)+'%'})),'var(--s1)')):null,
  I?panel('India inflation','Consumer prices, year on year. Typed in from official releases, '+I.asof+'.',lines([{n:'Inflation',c:'var(--s2)',p:I.cpi.map((r,i)=>[i,r[1]])}],I.cpi.map(r=>day(r[0],{month:'short'})),v=>v.toFixed(2)+'%',{zero:1}),el('p','s','RBI aims for 4%, within 2% to 6%.')):null,
  I?panel('India economy','Typed in, '+I.asof+'. Tap for the source.',el('div','tiles',...I.tiles.map(t=>{const x=tile(t[0],link(t[3],t[1]),t[2]);return x}))):null,
- ...(D.usecon||[]).map(u=>{const v=u.pts,f=/Jobs added/.test(u.n)?x=>scr(x).replace(/(\d)$/,'$1k'):/claims/.test(u.n)?x=>nf(x/1e3)+'k':/sentiment|dollar index/.test(u.n)?x=>x.toFixed(1):x=>x.toFixed(2)+'%',lab=v.map(p=>u.kind=='monthly'?mon(p[0]):day(p[0],{day:'numeric',month:'short'}));return panel('US: '+u.n[0].toLowerCase().replace(/^[^c-z]$/i,u.n[0])+u.n.slice(1),f(v.at(-1)[1])+' · '+lab.at(-1),/Jobs|GDP/.test(u.n)?cols(lab,[{n:u.n,v:v.map(p=>p[1])}],f,140):lines([{n:u.n,c:'var(--s1)',p:v.map((p,i)=>[i,p[1]])}],lab,f,{h:140}),link(u.url,'Series at FRED','src'))})]},
+ ...(D.usecon||[]).map(u=>{const v=u.pts,f=/Jobs added/.test(u.n)?x=>scr(x).replace(/(\d)$/,'$1k'):/claims/.test(u.n)?x=>nf(x/1e3)+'k':/sentiment|dollar index/.test(u.n)?x=>x.toFixed(1):x=>x.toFixed(2)+'%',lab=v.map(p=>u.kind=='monthly'?mon(p[0]):day(p[0],{day:'numeric',month:'short'}));return panel('US: '+(/^GDP/.test(u.n)?u.n:u.n[0].toLowerCase()+u.n.slice(1)),f(v.at(-1)[1])+' · '+lab.at(-1),/Jobs|GDP/.test(u.n)?cols(lab,[{n:u.n,v:v.map(p=>p[1])}],f,140):lines([{n:u.n,c:'var(--s1)',p:v.map((p,i)=>[i,p[1]])}],lab,f,{h:140}),link(u.url,'Series at FRED','src'))})]},
 calendar(){const c=D.corp,by=(L,f)=>el('div','',...L.map(f)),row=(d,a,b)=>el('div','ev',el('time','',day(d)),el('div','',a,el('br'),el('small','',b)));
  return[panel('Rates and economic data','India time. Orange is major.',events(18)),
  c?panel('Company results','Board meetings listed on NSE',results(c.results),cut('res',c.results,14,e=>row(e[0],e[2],e[1]+(/Dividend/.test(e[3])?' · dividend too':'')))):null,
  c?.ipo.length?panel('Public issues','Open and coming on NSE',cut('ipo',c.ipo,12,e=>row(e[0],e[2],'Closes '+day(e[1])+(e[3]?' · '+e[3]:'')+(e[4]=='SME'?' · SME':'')))):null,
  c?.actions.length?panel('Dividends, splits and rights','By ex-date, NSE',cut('ca',c.actions,12,e=>row(e[0],e[2],e[3]))):null,
  D.nfos?panel('New fund dates','Openings and closings ahead, AMFI',(L=>L.length?by(L,([d,n,w])=>row(d,n.n,w+' · '+n.amc)):el('p','mut','None listed.'))(D.nfos.flatMap(n=>[[n.open,n,'Opens'],[n.close,n,'Closes']]).filter(x=>x[0]>=nowIST().slice(0,10)).sort((a,b)=>a[0]>b[0]?1:-1))):null]}};
-const NAMES={today:'Today',amc:'Fund industry',markets:'Markets',rates:'Rates & economy',calendar:'Calendar'};
+const NAMES={today:'Today',amc:'Funds',markets:'Markets',rates:'Economy',calendar:'Calendar'};
 function flowOf(m,g){return D.amfi[m].cats.filter(c=>c[0]==g).reduce((s,c)=>s+c[2],0)}
 function nfoSum(m){return D.amfi[m].nfo.reduce((s,n)=>s+n[2],0)}
 const flat=s=>s.toLowerCase().replace(/fund of fund|fof/g,'f').replace(/[^a-z0-9]/g,''),same=(a,b)=>flat(a)==flat(b);

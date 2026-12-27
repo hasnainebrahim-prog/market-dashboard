@@ -3,10 +3,16 @@ on: {push: {branches: [probe]}}
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 4
     steps:
-      - uses: actions/checkout@v4
       - run: |
-          pip -q install xlrd==2.0.1
-          time python3 refresh.py
-          echo; echo "@@B64"; gzip -9c site/data.json | base64 -w 4000; echo "@@END"
+          curl -s -m60 -w '@@now %{http_code} %{size_download} %{time_total}\n' -o a.txt https://portal.amfiindia.com/spages/NAVAll.txt
+          curl -s -L -m90 -w '@@y1 %{http_code} %{size_download} %{time_total}\n' -o b.txt 'https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx?frmdt=24-Dec-2025&todt=24-Dec-2025'
+          curl -s -L -m90 -w '@@y5 %{http_code} %{size_download} %{time_total}\n' -o c.txt 'https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx?frmdt=24-Dec-2021&todt=24-Dec-2021'
+          curl -s -L -m90 -w '@@wk %{http_code} %{size_download} %{time_total}\n' -o w.txt 'https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx?frmdt=20-Dec-2023&todt=22-Dec-2023'
+          for f in a b c; do head -12 $f.txt | sed "s/^/@@$f /"; done
+          grep -aE '^(Open|Close|Interval)' a.txt | sort | uniq -c | sed 's/^/@@h /'
+          grep -aE '^(Open|Close|Interval)' c.txt | sort | uniq -c | sed 's/^/@@hc /'
+          grep -ai 'direct' a.txt | grep -ai 'large cap' | head -60 | sed 's/^/@@l /'
+          grep -ai 'direct' a.txt | grep -aiv 'growth' | shuf -n 25 --random-source=a.txt | sed 's/^/@@ng /'
+          awk -F';' 'NF>5{print $NF}' a.txt | sort | uniq -c | sort -rn | head -4 | sed 's/^/@@d /'
