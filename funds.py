@@ -1,11 +1,11 @@
 """Scheme performance and specialised investment funds, both from AMFI's published NAVs.
-Rankings go to site/ranks.json, which the page loads only when it is needed. Month-end NAVs are kept in state/navs.json."""
-import datetime as dt, json, os, re, statistics as st
+Rankings go to site/ranks.json, which the page loads only when it is needed. state/ keeps them and the month-end NAVs between runs."""
+import datetime as dt, json, os, re, shutil, statistics as st
 from concurrent.futures import ThreadPoolExecutor
 from common import D, get, today
 from deep import clean, every, house
 
-NAVS, RANKS = "state/navs.json", "site/ranks.json"
+NAVS, RANKS = "state/navs.json", "state/ranks.json"
 HISTORY = "https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx?frmdt={0:%d-%b-%Y}&todt={0:%d-%b-%Y}"
 day = lambda s: dt.datetime.strptime(s.strip(), "%d-%b-%Y").date()
 
@@ -195,4 +195,14 @@ def sifs():
     S.update(date=last.isoformat(), rows=rows)
     return f"ok, {len(M)} months, {len(rows)} strategies" + (f", {bad} months not read" if bad else "")
 
-SOURCES = (performance, sifs)
+def rankings():
+    """Publish the rankings at every run, though they are worked out only twice a day."""
+    if not os.path.exists(RANKS):
+        D.setdefault("ran", {}).pop("performance", None)
+    try:
+        return performance()
+    finally:
+        if os.path.exists(RANKS):
+            shutil.copy(RANKS, "site/ranks.json")
+
+SOURCES = (rankings, sifs)

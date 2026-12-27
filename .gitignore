@@ -2,3 +2,4 @@ __pycache__/
 state/
 site/widget.json
 probe.*
+site/ranks.json
