@@ -117,7 +117,7 @@ const V={
 today(){const y=D.yields.find(y=>y.c=='India'&&y.n=='10Y'),open=(D.nfos||[]).filter(isOpen),k=months().at(-1);
  const news=()=>{const t=['Top',...new Set(D.news.map(n=>n.tag))];return chips('news',t,'Top',g=>cut('n'+g,g=='Top'?[...D.news].sort((a,b)=>b.imp-a.imp||(b.date>a.date?1:-1)):D.news.filter(n=>n.tag==g),10,story))};
  return[el('section','p wide',el('p','lead',D.lead||''),el('p','s','Updated '+D.stamp+'. ',healthLine())),changed(),
- el('section','p wide tiles',...['Nifty 50','Sensex','S&P 500','USD/INR','Brent crude','Gold'].map(quote).filter(q=>q&&!q.old).map(q=>tile(q.n,price(q),el('span','',P(q.d),' · '+q.date),D.spark?.[q.n])),y?tile('India 10Y yield',y.v.toFixed(2)+'%',y.date||''):null,(l=>l&&tile('Bank cash, '+(l[1][0]<0?'short by':'spare'),'₹'+nf(Math.abs(l[1][0])/1e5,2)+' lakh cr',link('#rates','RBI, '+day(l[0]))))(Object.entries(D.liq?.days||{}).at(-1))),
+ el('section','p wide tiles',...['Nifty 50','Sensex','S&P 500','USD/INR','Brent crude','Gold'].map(quote).filter(q=>q&&!q.old).map(q=>tile(q.n,price(q),el('span','',P(q.d),' · '+q.date),D.spark?.[q.n])),y?tile('India 10Y yield',y.v.toFixed(2)+'%',y.date||''):null,(l=>l&&tile('Bank cash, '+(l[1][0]<0?'short by':'spare'),'₹'+nf(Math.abs(l[1][0])/1e5,2)+' lakh cr',(a=>(a.href='#rates',a))(el('a','','RBI, '+day(l[0])))))(Object.entries(D.liq?.days||{}).at(-1))),
  el('section','p',el('h2','','News'),...news()),
  panel('Coming up','India time. Orange is major.',events(8)),
  k?panel('Fund industry at a glance',mon(k)+', AMFI',el('div','tiles',tile('Industry assets',lcr(D.amfi[k].aum)),tile('Net flow into equity funds',cr(flowOf(k,'Equity'))),tile('New funds open now',open.length),tile('NFOs collected',cr(nfoSum(k)))),more('fund industry','amc')):null,

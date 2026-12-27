@@ -2,11 +2,11 @@
 AMCs publish these in addenda on some 50 separate sites, many of which refuse automatic readers.
 Value Research reads the addenda and lists them in one place, so each entry links to its note."""
 import datetime as dt, html, json, re, time
-from common import D, get, today
-from deep import clean, every, house
+from common import D, get, now, today
+from deep import clean, house
 
 SITE = "https://www.valueresearchonline.com/stories/"
-KEEP, PAGES, PER_RUN = 90, 14, 50
+KEEP, PAGES, PER_RUN = 90, 14, 130
 SKIP = r"income distribution|\bidcw\b|dividend|\bnfo\b|new fund offer|launch|unit split|segregated"
 KINDS = [("Fund manager", r"fund manag|manager change|co-manager"), ("Exit load", r"exit load"), ("Merger", r"merge"), ("Name", r"name (?:change|revis)|change in (?:the )?(?:scheme )?name|renam|scheme name"),
          ("Minimum amount", r"minimum|sip amount|instal"), ("Open or shut", r"suspen|resum|discontinu|subscription|restrict|limit|wind|matur|reopen"), ("People", r"\bceo\b|\bcio\b|appoint|resign|designat|amc name"), ("Strategy", r"benchmark|fundamental|objective|asset allocation|attribute|categor|strateg|risk")]
@@ -83,8 +83,10 @@ def SIF_NAMES():
     """Brands of the specialised funds, such as Magnum or qsif, and the house behind each."""
     return {r[0].split()[0]: r[1] for r in D.get("sif", {}).get("rows", [])}
 
-@every(1)
 def notices():
+    last = D.get("noticesran")
+    if D.get("noticesfull") and last and now - dt.datetime.fromisoformat(last) < dt.timedelta(minutes=50):
+        return "not due"
     have = {n["id"]: n for n in D.get("notices", [])}
     since, full = (today - dt.timedelta(days=KEEP)).isoformat(), bool(have) and D.get("noticesfull")
     for p in range(1, 3 if full else PAGES + 1):
@@ -113,7 +115,7 @@ def notices():
     D["notices"] = [n for n in D["notices"] if "b" not in n or not ((n["d"], n["k"], n["b"]) in same or same.add((n["d"], n["k"], n["b"])))]
     left = sum("b" not in n for n in D["notices"])
     D["noticesfull"] = not left
-    D["noticesat"] = today.isoformat()
+    D["noticesran"] = now.isoformat()
     return f"ok, {len(D['notices'])} held, {left} without text"
 
 SOURCES = (notices,)
