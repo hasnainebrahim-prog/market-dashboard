@@ -160,7 +160,7 @@ def filings():
     for d, u, h in rows:
         n = clean(h)
         n = n.title() if n.isupper() else n
-        have[u] = dict(d=dt.datetime.strptime(d, "%b %d, %Y").date().isoformat(), n=n, url=u, amc=house(n))
+        have[u] = dict({"seen": have[u].get("seen", "")} if u in have else {"seen": today.isoformat()}, d=dt.datetime.strptime(d, "%b %d, %Y").date().isoformat(), n=n, url=u, amc=house(n))
     D["filings"] = sorted(have.values(), key=lambda f: f["d"], reverse=True)[:120]
     return f"ok, {len(D['filings'])} held"
 
@@ -321,6 +321,16 @@ def track(name, day, value):
         del h[k]
     return [(dt.date.fromisoformat(k), v) for k, v in sorted(h.items())]
 
+def policy_step(who, series, fmt="{:.2f}%"):
+    """A policy rate and its last change, from its daily history."""
+    steps = [(d, b - a) for (_, a), (d, b) in zip(series, series[1:]) if b != a]
+    for p in D["policy"]:
+        if p[0] == who:
+            p[1] = fmt.format(series[-1][1])
+            if steps:
+                d, x = steps[-1]
+                p[2] = f"{'Raised' if x > 0 else 'Cut'} {abs(x):.2f}, in effect from {nice(d)}{'' if d.year == today.year else f' {d.year}'}"
+
 def set_policy(who, rate):
     for p in D["policy"]:
         if p[0] == who and p[1] != rate:
@@ -383,8 +393,8 @@ def us_economy():
     D["usecon"] = out
     lo, hi, e = data["DFEDTARL"], data["DFEDTARU"], data["ECBDFR"]
     if lo and hi:
-        set_policy("US Fed, funds", f"{lo[-1][1]:.2f} to {hi[-1][1]:.2f}%")
+        policy_step("US Fed, funds", hi, f"{lo[-1][1]:.2f} to {{:.2f}}%")
     if e:
-        set_policy("ECB, deposit", f"{e[-1][1]:.2f}%")
+        policy_step("ECB, deposit", e)
 
 SOURCES = (fund_houses, amfi_month, nfos, filings, fund_news, indices, stocks, company_dates, rbi, us_economy)

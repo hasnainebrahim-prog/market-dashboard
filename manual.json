@@ -1,14 +1,6 @@
 {
- "_about": "Figures typed in by hand because no free source refreshes them. Edit here; every refresh reads this file.",
+ "_about": "Figures typed in by hand because no free source refreshes them. Edit here; every refresh reads this file. A figure read automatically for a newer month wins over the one here. In india.tiles the last item is the month the figure is for.",
  "events": [
-  {
-   "d": "2026-12-28",
-   "t": "16:00",
-   "k": "India",
-   "e": "Industrial production, November",
-   "note": "Forecast 5.5%",
-   "imp": 2
-  },
   {
    "d": "2026-12-28",
    "t": "19:00",
@@ -27,22 +19,6 @@
   },
   {
    "d": "2026-12-31",
-   "t": "00:30",
-   "k": "US",
-   "e": "Fed minutes, 8 to 9 December meeting",
-   "note": "",
-   "imp": 3
-  },
-  {
-   "d": "2026-12-31",
-   "t": "07:00",
-   "k": "China",
-   "e": "Official manufacturing PMI, December",
-   "note": "Forecast 49.5, prior 49.4",
-   "imp": 2
-  },
-  {
-   "d": "2026-12-31",
    "t": "",
    "k": "India",
    "e": "Fiscal deficit, November",
@@ -51,11 +27,11 @@
   },
   {
    "d": "2026-12-31",
-   "t": "19:00",
-   "k": "US",
-   "e": "Weekly jobless claims",
-   "note": "",
-   "imp": 1
+   "t": "07:00",
+   "k": "China",
+   "e": "Official manufacturing PMI, December",
+   "note": "Forecast 49.5, prior 49.4",
+   "imp": 2
   },
   {
    "d": "2027-01-01",
@@ -90,14 +66,6 @@
    "imp": 3
   },
   {
-   "d": "2027-01-12",
-   "t": "16:00",
-   "k": "India",
-   "e": "Consumer inflation, December",
-   "note": "",
-   "imp": 3
-  },
-  {
    "d": "2027-01-13",
    "t": "19:00",
    "k": "US",
@@ -106,43 +74,187 @@
    "imp": 3
   },
   {
-   "d": "2027-01-22",
-   "t": "",
-   "k": "Japan",
-   "e": "Bank of Japan rate decision",
-   "note": "Rate now 1.50%",
-   "imp": 3
-  },
-  {
-   "d": "2027-01-28",
-   "t": "00:30",
-   "k": "US",
-   "e": "Fed rate decision",
-   "note": "Rate now 4.00 to 4.25%",
-   "imp": 3
-  },
-  {
-   "d": "2027-02-04",
-   "t": "17:30",
-   "k": "UK",
-   "e": "Bank of England rate decision",
-   "note": "Rate now 4.00%",
-   "imp": 2
-  },
-  {
-   "d": "2027-02-04",
-   "t": "18:45",
-   "k": "Euro area",
-   "e": "ECB rate decision",
-   "note": "Deposit rate now 2.75%",
-   "imp": 3
-  },
-  {
    "d": "2027-02-05",
    "t": "10:00",
    "k": "India",
    "e": "RBI policy decision",
    "note": "Repo rate now 6.00%",
+   "imp": 3
+  },
+  {
+   "d": "2027-02-05",
+   "t": "19:00",
+   "k": "US",
+   "e": "Jobs report, January",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-02-11",
+   "t": "19:00",
+   "k": "US",
+   "e": "Consumer inflation, January",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-03-05",
+   "t": "19:00",
+   "k": "US",
+   "e": "Jobs report, February",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-03-10",
+   "t": "19:00",
+   "k": "US",
+   "e": "Consumer inflation, February",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-04-02",
+   "t": "18:00",
+   "k": "US",
+   "e": "Jobs report, March",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-04-13",
+   "t": "18:00",
+   "k": "US",
+   "e": "Consumer inflation, March",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-05-07",
+   "t": "18:00",
+   "k": "US",
+   "e": "Jobs report, April",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-05-12",
+   "t": "18:00",
+   "k": "US",
+   "e": "Consumer inflation, April",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-06-04",
+   "t": "18:00",
+   "k": "US",
+   "e": "Jobs report, May",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-06-10",
+   "t": "18:00",
+   "k": "US",
+   "e": "Consumer inflation, May",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-07-02",
+   "t": "18:00",
+   "k": "US",
+   "e": "Jobs report, June",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-07-14",
+   "t": "18:00",
+   "k": "US",
+   "e": "Consumer inflation, June",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-08-06",
+   "t": "18:00",
+   "k": "US",
+   "e": "Jobs report, July",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-08-11",
+   "t": "18:00",
+   "k": "US",
+   "e": "Consumer inflation, July",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-09-03",
+   "t": "18:00",
+   "k": "US",
+   "e": "Jobs report, August",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-09-14",
+   "t": "18:00",
+   "k": "US",
+   "e": "Consumer inflation, August",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-10-08",
+   "t": "18:00",
+   "k": "US",
+   "e": "Jobs report, September",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-10-14",
+   "t": "18:00",
+   "k": "US",
+   "e": "Consumer inflation, September",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-11-05",
+   "t": "18:00",
+   "k": "US",
+   "e": "Jobs report, October",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-11-10",
+   "t": "19:00",
+   "k": "US",
+   "e": "Consumer inflation, October",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-12-03",
+   "t": "19:00",
+   "k": "US",
+   "e": "Jobs report, November",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-12-10",
+   "t": "19:00",
+   "k": "US",
+   "e": "Consumer inflation, November",
+   "note": "",
    "imp": 3
   }
  ],
@@ -213,43 +325,50 @@
     "Food inflation",
     "9.04%",
     "November",
-    "https://pib.gov.in/PressReleasePage.aspx?PRID=2349348"
+    "https://pib.gov.in/PressReleasePage.aspx?PRID=2349348",
+    "2026-11"
    ],
    [
     "Wholesale inflation",
     "11.92%",
     "November",
-    "https://www.businesstoday.in/india/story/indias-wholesale-inflation-eases-to-11-92-in-november-why-fuel-and-power-remain-a-concern-573067-2026-12-14"
+    "https://www.businesstoday.in/india/story/indias-wholesale-inflation-eases-to-11-92-in-november-why-fuel-and-power-remain-a-concern-573067-2026-12-14",
+    "2026-11"
    ],
    [
     "Industrial output",
     "+13.2%",
     "October, year on year",
-    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
+    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/",
+    "2026-10"
    ],
    [
     "Manufacturing PMI",
     "56.5",
     "December, first estimate",
-    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
+    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/",
+    "2026-12"
    ],
    [
     "Services PMI",
     "57.6",
     "December, first estimate",
-    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
+    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/",
+    "2026-12"
    ],
    [
     "GST collected",
     "₹2.17 lakh cr",
     "November, +27.2%",
-    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
+    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/",
+    "2026-11"
    ],
    [
     "Goods trade deficit",
     "$49.6bn",
     "November, a record",
-    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
+    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/",
+    "2026-11"
    ]
   ]
  },

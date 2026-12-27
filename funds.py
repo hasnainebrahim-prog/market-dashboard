@@ -1,11 +1,11 @@
 """Scheme performance and specialised investment funds, both from AMFI's published NAVs.
 Rankings go to site/ranks.json, which the page loads only when it is needed. state/ keeps them and the month-end NAVs between runs."""
-import datetime as dt, json, os, re, shutil, statistics as st
+import csv, datetime as dt, io, json, os, re, shutil, statistics as st
 from concurrent.futures import ThreadPoolExecutor
 from common import D, get, today
 from deep import clean, every, house
 
-NAVS, RANKS = "state/navs.json", "state/ranks.json"
+NAVS, RANKS, MOVES = "state/navs2.json", "state/ranks.json", "state/moves.json"
 HISTORY = "https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx?frmdt={0:%d-%b-%Y}&todt={0:%d-%b-%Y}"
 day = lambda s: dt.datetime.strptime(s.strip(), "%d-%b-%Y").date()
 
@@ -26,14 +26,25 @@ KEEP = {"UTI", "SBI", "DSP", "LIC", "MF", "ITI", "PSU", "BNP", "HSBC", "PGIM", "
 
 def tidy(n):
     """Scheme names without old names in brackets, and not in capitals."""
-    n = re.sub(r"\s*\(\s*(erstwhile|formerly|earlier).*?\)", "", clean(n), flags=re.I)
+    n = re.sub(r"\s*\(\s*(erstwhile|formerly|earlier|[^)]*segregated).*?\)", "", clean(n), flags=re.I)
     if n.count("Fund") == 0 and sum(ch.isupper() for ch in n) > len(n) * .5:
         return " ".join(w if w in KEEP else w.lower() if w in ("OF", "AND") else w.capitalize() for w in n.split())
     return re.sub(r"^(BANDHAN|AXIS|TRUSTMF|BARODA)\b", lambda m: m[1].capitalize(), n)
 
+def plan_names():
+    """Scheme code to full NAV name, such as "X Midcap Fund-Regular Plan-Growth Option". The NAV file leaves the plan and option blank for some houses, or wrong."""
+    rows = csv.reader(io.StringIO(get("https://portal.amfiindia.com/DownloadSchemeData_Po.aspx?mf=0", timeout=60).decode("utf-8", "replace")))
+    out = {r[1].strip(): clean(r[5]) for r in rows if len(r) > 8}
+    if len(out) < 5000:
+        raise RuntimeError("AMFI's scheme file is short")
+    return out
+
+OLD_PLAN = r"discontinued|defunct|retail|institutional|\beco\b|plan [bc]\b|\bpf\b|provident|fixed period"  # closed to new money, or not for the public
+OTHER = r"direct|idcw|dividend|bonus|unclaimed|segregated|payout|\bsg ?\d"
+
 def universe():
-    """Regular plan, growth option: what a distributor's client holds, after costs."""
-    cat, amc, out = None, "", {}
+    """Regular plan, growth option: what a distributor's client holds, after costs. One row a scheme."""
+    full, cat, amc, found, at = plan_names(), None, "", {}, {}
     for line in get("https://portal.amfiindia.com/spages/NAVAll.txt", timeout=60).decode("utf-8", "replace").splitlines():
         p = [x.strip() for x in line.split(";")]
         if len(p) == 1 and p[0]:
@@ -41,15 +52,36 @@ def universe():
                 cat = category(p[0])
             else:
                 amc = p[0].replace(" Mutual Fund", "")
-        elif cat and len(p) == 8 and "regular" in p[4].lower() and "growth" in p[5].lower() and "direct" not in (p[3] + p[5]).lower() and "segregated" not in p[3].lower():
+        elif cat and len(p) == 8:
             try:
                 nav, d = float(p[6]), day(p[7])
             except ValueError:
                 continue
-            if nav > 0 and d >= today - dt.timedelta(days=7):
-                name = tidy(p[3])
-                out[p[0]] = dict(n=name, amc=amc, g=cat[0], c=cat[1], nav=nav, d=d)
-    if len(out) < 800:
+            if nav <= 0 or d < today - dt.timedelta(days=7):
+                continue
+            name = tidy(p[3])
+            at.setdefault(name.lower(), (name, cat))
+            long = full.get(p[0], "").lower()
+            rest = long.replace(re.sub(r"\s*\(.*?\)", "", p[3]).strip().lower(), " ", 1).replace("dividend yield", " ")  # a scheme's own name may hold words such as Dividend Yield
+            plan, option = p[4].lower() or rest, p[5].lower() or rest
+            if re.search(OTHER, f"{plan} {option} {rest}") or not re.search("growth|cumulative", option):
+                continue
+            found.setdefault((amc, name), []).append((bool(re.search(OLD_PLAN, f"{plan} {option} {rest}")), "regular" in rest, p[0], nav, d, long, cat))
+    out = {}
+    for (amc, name), rows in found.items():
+        for old, _, code, nav, d, long, cat in sorted(rows):
+            own = at.get(re.split(r"\s*-\s*", long)[0])
+            if own and own[0].lower() != name.lower():  # AMFI has filed another scheme's plan here
+                out[code] = dict(n=own[0], amc=amc, g=own[1][0], c=own[1][1], nav=nav, d=d)
+        code, nav, d, cat = next(((r[2], r[3], r[4], r[6]) for r in sorted(rows) if r[2] not in out), (None,) * 4)
+        if code:
+            out[code] = dict(n=name, amc=amc, g=cat[0], c=cat[1], nav=nav, d=d)
+    names = {u["c"] for u in out.values() if u["g"] == "Debt"}
+    for u in out.values():  # a debt fund's name must hold its category, so a misfiled one shows
+        if u["g"] == "Debt" and not u["c"].startswith("10-year"):
+            said = [c for c in names if u["n"].lower().endswith(f" {c} fund".lower())]
+            u["c"] = max(said, key=len) if said else u["c"]
+    if len(out) < 900:
         raise RuntimeError(f"only {len(out)} schemes in AMFI's NAV file")
     return out
 
@@ -96,9 +128,11 @@ def performance():
     os.makedirs("state", exist_ok=True)
     json.dump(held, open(NAVS, "w"), separators=(",", ":"))
     M = [held[x.isoformat()] for x in ends]
+    same_day = navs_on(last, codes, equity)  # liquid funds also publish at weekends, so take every NAV of one day
     cats = {}
     for k, u in U.items():
         cats.setdefault((u["g"], u["c"]), []).append(k)
+    moves(U, cats, last, same_day, base, codes, equity)
     out = []
     for (g, c), ks in cats.items():
         # One-year returns ending in each of the last 37 months, against the category's median.
@@ -107,7 +141,7 @@ def performance():
         seen = {}
         for k in ks:
             u = U[k]
-            r = [None if k not in base[p] else round(((u["nav"] / base[p][k]) ** (1 / y) - 1) * 100, 2) for p, y in (("3m", 1), ("6m", 1), ("1y", 1), ("3y", 3), ("5y", 5))]
+            r = [None if k not in base[p] else round(((same_day.get(k, u["nav"]) / base[p][k]) ** (1 / y) - 1) * 100, 2) for p, y in (("3m", 1), ("6m", 1), ("1y", 1), ("3y", 3), ("5y", 5))]
             w = [(a, b) for a, b in zip(roll[k], mid) if a is not None and b is not None]
             ahead = round(sum(a > b for a, b in w) / len(w) * 100) if len(w) >= 24 else None
             path = [m.get(k) for m in M[-37:]]
@@ -128,6 +162,32 @@ def performance():
     out.sort(key=lambda x: (order.index(x[0]), -len(x[2])))
     json.dump(dict(date=last.isoformat(), cats=out), open(RANKS, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     return f"ok, {sum(len(x[2]) for x in out)} schemes in {len(out)} categories, {len(need)} months fetched"
+
+def positions(now_navs, base, cats):
+    """Place in its category over 1, 3 and 5 years for each fund. base: {years: navs}"""
+    out = {}
+    for ks in cats.values():
+        for i, y in enumerate((1, 3, 5)):
+            r = sorted((k for k in ks if k in now_navs and k in base[y]), key=lambda k: -now_navs[k] / base[y][k])
+            for n, k in enumerate(r, 1):
+                out.setdefault(k, [None] * 3)[i] = n
+    return out
+
+def moves(U, cats, last, same_day, starts, codes, equity):
+    """Places on earlier days, so that the page can show who climbed and who fell. Goes to site/moves.json."""
+    old = json.load(open(MOVES)) if os.path.exists(MOVES) else {}
+    at = {d: dict(zip(old["code"], v)) for d, v in old.get("at", {}).items()}
+    like = {k: v for k, v in cats.items() if "Sectoral" not in k[1]}
+    at[last.isoformat()] = positions(same_day, {y: starts[f"{y}y"] for y in (1, 3, 5)}, like)
+    for days in (7, 30):  # fill in the first weeks
+        x = last - dt.timedelta(days=days)
+        if not any(abs((dt.date.fromisoformat(d) - x).days) <= 3 for d in at):
+            at[x.isoformat()] = positions(navs_on(x, codes, equity), {y: navs_on(years_back(x, y), codes, equity) for y in (1, 3, 5)}, like)
+    keep = sorted(at)[-8:] + [d for d in sorted(at)[:-8] if (last - dt.date.fromisoformat(d)).days <= 40 and dt.date.fromisoformat(d).weekday() == last.weekday()]
+    near30 = min(at, key=lambda d: abs((last - dt.date.fromisoformat(d)).days - 30))
+    ks = [k for v in like.values() for k in v]
+    json.dump(dict(code=ks, name=[U[k]["n"] for k in ks], amc=[U[k]["amc"] for k in ks], cat=[U[k]["c"] for k in ks], at={d: [at[d].get(k) for k in ks] for d in sorted({*keep, near30})}),
+              open(MOVES, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 KNOWN = lambda: {r[0] for r in D.get("amcs", {}).get("rows", [])}
 
@@ -203,12 +263,13 @@ def sifs():
 
 def rankings():
     """Publish the rankings at every run, though they are worked out only twice a day."""
-    if not os.path.exists(RANKS):
+    if not (os.path.exists(RANKS) and os.path.exists(MOVES)):
         D.setdefault("ran", {}).pop("performance", None)
     try:
         return performance()
     finally:
-        if os.path.exists(RANKS):
-            shutil.copy(RANKS, "site/ranks.json")
+        for f in (RANKS, MOVES):
+            if os.path.exists(f):
+                shutil.copy(f, "site/")
 
 SOURCES = (rankings, sifs)
