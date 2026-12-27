@@ -112,6 +112,7 @@ def performance():
     U = universe()
     codes, equity = set(U), {k for k, u in U.items() if u["g"] == "Equity"}
     debt = {k for k, u in U.items() if u["g"] == "Debt" and not re.search("Liquid|Overnight", u["c"])}
+    navs = lambda d: navs_on(d, codes, equity, debt)
     last = max(u["d"] for k, u in U.items() if k in equity)
     ends, e = [], last.replace(day=1) - dt.timedelta(days=1)
     for _ in range(121):  # ten years: five years of five-year rolling returns
@@ -123,19 +124,19 @@ def performance():
     starts = {"3m": last - dt.timedelta(days=91), "6m": last - dt.timedelta(days=182), "1y": years_back(last, 1), "3y": years_back(last, 3), "5y": years_back(last, 5)}
     need = [x for x in ends if x.isoformat() not in held]
     with ThreadPoolExecutor(3) as pool:
-        base = dict(zip(starts, pool.map(lambda d: navs_on(d, codes, equity, debt), starts.values())))
-        for x, v in zip(need, pool.map(lambda d: navs_on(d, codes, equity, debt), need)):
+        base = dict(zip(starts, pool.map(navs, starts.values())))
+        for x, v in zip(need, pool.map(navs, need)):
             held[x.isoformat()] = v
     os.makedirs("state", exist_ok=True)
     json.dump(held, open(NAVS, "w"), separators=(",", ":"))
     A = [held[x.isoformat()] for x in ends]
     M = A[-49:]  # the last four years: three years of one-year returns
-    same_day = navs_on(last, codes, equity)  # liquid funds also publish at weekends, so take every NAV of one day
+    same_day = navs(last)  # liquid funds also publish at weekends, so take every NAV of one day
     cats = {}
     for k, u in U.items():
         cats.setdefault((u["g"], u["c"]), []).append(k)
     rolling(U, cats, ends, A)
-    moves(U, cats, last, same_day, base, codes, equity)
+    moves(U, cats, last, same_day, base, navs)
     out = []
     for (g, c), ks in cats.items():
         # One-year returns ending in each of the last 37 months, against the category's median.
@@ -191,7 +192,7 @@ def positions(now_navs, base, cats):
                 out.setdefault(k, [None] * 3)[i] = n
     return out
 
-def moves(U, cats, last, same_day, starts, codes, equity):
+def moves(U, cats, last, same_day, starts, navs):
     """Places on earlier days, so that the page can show who climbed and who fell. Goes to site/moves.json."""
     old = json.load(open(MOVES)) if os.path.exists(MOVES) else {}
     at = {d: dict(zip(old["code"], v)) for d, v in old.get("at", {}).items()}
@@ -200,7 +201,7 @@ def moves(U, cats, last, same_day, starts, codes, equity):
     for days in (7, 30):  # fill in the first weeks
         x = last - dt.timedelta(days=days)
         if not any(abs((dt.date.fromisoformat(d) - x).days) <= 3 for d in at):
-            at[x.isoformat()] = positions(navs_on(x, codes, equity), {y: navs_on(years_back(x, y), codes, equity) for y in (1, 3, 5)}, like)
+            at[x.isoformat()] = positions(navs(x), {y: navs(years_back(x, y)) for y in (1, 3, 5)}, like)
     keep = sorted(at)[-8:] + [d for d in sorted(at)[:-8] if (last - dt.date.fromisoformat(d)).days <= 40 and dt.date.fromisoformat(d).weekday() == last.weekday()]
     near30 = min(at, key=lambda d: abs((last - dt.date.fromisoformat(d)).days - 30))
     ks = [k for v in like.values() for k in v]

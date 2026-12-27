@@ -3,7 +3,7 @@ Arbitrage funds buy a share and sell its future, so this gap is what they can lo
 the average over the day: closing prices of the two markets are not set at the same moment, and their gap jumps about. Older days are filled in over several runs."""
 import csv, datetime as dt, io, json, os, time, urllib.error, zipfile
 from concurrent.futures import ThreadPoolExecutor
-from common import D, get, today
+from common import D, get
 from deep import NSE, num
 
 HELD, DAYS, BUDGET = "state/spreads.json", 290, 75  # trading days kept, seconds for one run
