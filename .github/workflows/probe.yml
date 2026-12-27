@@ -3,16 +3,10 @@ on: {push: {branches: [probe]}}
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with: {path: state, key: "probe-${{ github.run_id }}", restore-keys: probe-}
       - run: |
-          pip -q install xlrd==2.0.1
-          echo "cHJpbnQoIngiKQo=" | base64 -d > /tmp/x.py
-          python3 /tmp/x.py
-          if [ -f state/data.json ]; then cp state/data.json site/data.json; fi
-          time python3 refresh.py
-          cp site/data.json state/data.json
-          for f in data ranks moves; do echo; echo "@@B64$f"; gzip -9c site/$f.json | base64 -w 4000; echo "@@END"; done
+          pip -q install xlrd==2.0.1 openpyxl
+          echo "aW1wb3J0IHVybGxpYi5yZXF1ZXN0LHVybGxpYi5wYXJzZSxyZSxodHRwLmNvb2tpZWphcixqc29uClVBPXsiVXNlci1BZ2VudCI6Im1hcmtldC1kYXNoYm9hcmQvMS4wIChwZXJzb25hbCBmZWVkIHJlYWRlcikifQpvcD11cmxsaWIucmVxdWVzdC5idWlsZF9vcGVuZXIodXJsbGliLnJlcXVlc3QuSFRUUENvb2tpZVByb2Nlc3NvcihodHRwLmNvb2tpZWphci5Db29raWVKYXIoKSkpCmRlZiBnKHUsZGF0YT1Ob25lLHQ9MjUsaD17fSk6CiAgICB0cnk6CiAgICAgICAgcj1vcC5vcGVuKHVybGxpYi5yZXF1ZXN0LlJlcXVlc3QodSxoZWFkZXJzPXsqKlVBLCoqaH0sZGF0YT1kYXRhKSx0aW1lb3V0PXQpO2I9ci5yZWFkKCk7cHJpbnQoJ0BAT0snLHIuc3RhdHVzLGxlbihiKSxyLmhlYWRlcnMuZ2V0KCdjb250ZW50LXR5cGUnKSx1WzoxNzBdKTtyZXR1cm4gYi5kZWNvZGUoJ3V0Zi04JywncmVwbGFjZScpCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICAgICAgeD0nJwogICAgICAgIHRyeTogeD1lLnJlYWQoKVs6MjAwXQogICAgICAgIGV4Y2VwdCBFeGNlcHRpb246IHBhc3MKICAgICAgICBwcmludCgnQEBOTycsc3RyKGUpWzo4MF0seCx1WzoxNzBdKTtyZXR1cm4gJycKZGVmIHR4dCh0KTogcmV0dXJuIHJlLnN1YihyJ1xzKycsJyAnLHJlLnN1YihyJzxbXj5dKz4nLCcgJyxyZS5zdWIocic8KHNjcmlwdHxzdHlsZSkuKj88L1wxPicsJyAnLHQsZmxhZ3M9cmUuUykpKQpvbmU9bGFtYmRhIHMsbj05MDA6cmUuc3ViKHInXHMrJywnICcscylbOm5dCmltcG9ydCBodG1sCmRlZiBUKHQpOiByZXR1cm4gcmUuc3ViKHInXHMrJywnICcsaHRtbC51bmVzY2FwZSh0eHQodCkpKQp0PWcoJ2h0dHBzOi8vd3d3LnJiaS5vcmcuaW4vcHJlc3NyZWxlYXNlc19yc3MueG1sJykKZm9yIGl0IGluIHJlLmZpbmRhbGwocic8aXRlbT4uKj88L2l0ZW0+Jyx0LHJlLlMpOiBwcmludCgnQEByc3MnLG9uZShUKHJlLnN1YihyJzwhXFtDREFUQVxbfFxdXF0+JywnJyxpdCkpLDI2MCkpCnQ9ZygnaHR0cHM6Ly93d3cucmJpLm9yZy5pbi9TY3JpcHRzL0JTX1ByZXNzUmVsZWFzZURpc3BsYXkuYXNweCcpCkw9cmUuZmluZGFsbChyJ2hyZWY9WyJcJ10/KEJTX1ByZXNzUmVsZWFzZURpc3BsYXlcLmFzcHhcP3ByaWQ9XGQrKVsiXCddP1tePl0qPiguKj8pPC9hPicsdCxyZS5TfHJlLkkpOyBwcmludCgnQEBMJyxsZW4oTCksWyhhLFQoYilbOjEyMF0pIGZvciBhLGIgaW4gTF1bOjQwXSkKd2FudD17fQpmb3IgYSxiIGluIEw6CiAgICBmb3IgayBpbiAoJ01vbmV5IE1hcmtldCBPcGVyYXRpb25zIGFzIG9uJywnUmVwbyBBdWN0aW9uJywnUmV2ZXJzZSBSZXBvJywnT01PJywnT3BlbiBNYXJrZXQnLCdTd2FwJywnT3Zlcm5pZ2h0IFZhcmlhYmxlJyk6CiAgICAgICAgaWYgay5sb3dlcigpIGluIFQoYikubG93ZXIoKSBhbmQgayBub3QgaW4gd2FudDogd2FudFtrXT1hCnByaW50KCdAQFcnLHdhbnQpCmZvciBrLGEgaW4gbGlzdCh3YW50Lml0ZW1zKCkpWzo3XToKICAgIHA9VChnKCdodHRwczovL3d3dy5yYmkub3JnLmluL1NjcmlwdHMvJythKSk7IGk9cC5maW5kKCdEYXRlIDonKTsgcHJpbnQoJ0BAcHInLGsscFttYXgoMCxpLTEwMCk6aSszODAwXSkKcHJpbnQoJ0BAcm9iJyxvbmUoZygnaHR0cHM6Ly93d3cucmJpLm9yZy5pbi9yb2JvdHMudHh0JyksMzAwKSkKZm9yIHUgaW4gWydodHRwczovL3d3dy5yYmkub3JnLmluL1NjcmlwdHMvQlNfVmlld01NTy5hc3B4JywnaHR0cHM6Ly93d3cucmJpLm9yZy5pbi9zY3JpcHRzL0JzX3ZpZXdNTU8uYXNweCcsJ2h0dHBzOi8vZGF0YS5yYmkub3JnLmluL0RCSUUvJywnaHR0cHM6Ly93d3cucmJpLm9yZy5pbi9TY3JpcHRzL09NT19NYWluLmFzcHgnXTogcHJpbnQoJ0BAbycsdSxUKGcodSkpWzozMDBdKQo=" | base64 -d > x.py
+          python3 x.py

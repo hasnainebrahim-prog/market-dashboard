@@ -278,7 +278,7 @@ def health():
     due = {"Food inflation": (14, 1), "Industrial output": (30, 1), "Wholesale inflation": (16, 1), "GST collected": (3, 1), "Manufacturing PMI": (4, 1), "Services PMI": (6, 1), "Goods trade deficit": (17, 1)}
     for x in D["india"]["tiles"]:
         dd, lag = due[x["n"]]
-        month(x["n"], x["m"], dd, x["how"], lag)
+        month(x["n"], x["m"], dd, x["how"], lag, "" if x["how"] == "Automatic" else "No open data. A newer one is read from a newspaper headline.")
         x["old"] = not H[-1][2]
     for p in D["policy"]:
         ahead = p[3] != "Not announced"
