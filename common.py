@@ -36,7 +36,7 @@ def put(name, series, src, url):
     Q[name].update(v=round(v, 4), d=pct(prev), w=pct(week), date=nice(d), iso=d.isoformat(), src=src, url=url)
 
 def newer(name, d):
-    return d.isoformat() >= Q.get(name, {}).get("iso", D.get("seed", "2026-12-24"))
+    return Q.get(name, {"v": 0})["v"] is None or d.isoformat() >= Q.get(name, {}).get("iso", D.get("seed", "2026-12-24"))
 
 def fred_csv(ids, start):
     """{id: [(date, value)]} from FRED, oldest first."""

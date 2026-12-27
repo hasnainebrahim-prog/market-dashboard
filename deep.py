@@ -23,7 +23,7 @@ def every(hours):
     return wrap
 
 # ---- Fund industry ----
-GROUPS = [("debt schemes", "Debt"), ("equity schemes", "Equity"), ("hybrid schemes", "Hybrid"), ("life cycle", "Life cycle"), ("solution oriented", "Solution"),
+GROUPS = [("debt schemes", "Debt"), ("debt oriented", "Debt"), ("equity schemes", "Equity"), ("equity oriented", "Equity"), ("hybrid schemes", "Hybrid"), ("life cycle", "Life cycle"), ("solution oriented", "Solution"),
           ("index funds", "Index funds"), ("exchange traded", "ETFs"), ("overseas fund", "Overseas FoF"), ("other schemes", "Other"), ("close", "Closed-ended"), ("interval", "Closed-ended")]
 
 def month_file(y, m):
@@ -45,7 +45,9 @@ def month_file(y, m):
         if low.startswith("grand total"):
             total = [round(x, 2) for x in vals]
         elif not low.startswith(("sub total", "total", "fund of funds scheme (domestic)")):
-            cats.append([("Closed-ended" if closed else group), name, round(vals[4], 1), round(vals[5]), int(vals[1]), round(vals[2])])  # group, name, net flow, assets, folios, sales
+            # Before August 2026 AMFI put index funds, ETFs and overseas funds in one "Other" group.
+            g = "Closed-ended" if closed else group if group != "Other" else "ETFs" if "etf" in low else "Overseas FoF" if "overseas" in low else "Index funds"
+            cats.append([g, name, round(vals[4], 1), round(vals[5]), int(vals[1]), round(vals[2])])  # group, name, net flow, assets, folios, sales
     nfo, kind, cat = [], None, ""
     n = b.sheet_by_index(1)
     for r in range(n.nrows):
@@ -101,12 +103,12 @@ def fund_houses():
         raise RuntimeError("too few fund houses")
     D["amcs"] = dict(period=quarters[0][2], before=quarters[1][2], rows=sorted(([k.replace(" Mutual Fund", ""), v, b.get(k)] for k, v in a.items() if v), key=lambda r: -r[1]))
 
-ALIAS = {"motilal": "Motilal Oswal", "icici": "ICICI Prudential", "aditya": "Aditya Birla Sun Life", "sbi": "SBI", "nippon": "Nippon India"}
 def house(name):
     """The fund house that a scheme name starts with."""
-    low = name.lower()
+    flat, first = name.lower().replace(" ", ""), name.split()[0]
     known = sorted((r[0] for r in D.get("amcs", {}).get("rows", [])), key=len, reverse=True)
-    return next((k for k in known if low.startswith(k.lower())), None) or ALIAS.get(low.split()[0]) or name.split()[0].title()
+    same = [k for k in known if k.lower().split()[0] == first.lower()]
+    return next((k for k in known if flat.startswith(k.lower().replace(" ", ""))), None) or (same[0] if len(same) == 1 else "PPFAS" if first.lower() == "parag" else first if len(first) < 5 or not first.isupper() else first.title())
 
 def nfos():
     """Open, coming and recent new funds, from AMFI."""
@@ -162,13 +164,13 @@ FUND_FEEDS = [("Economic Times", "https://economictimes.indiatimes.com/mf/mf-new
               ("Economic Times", "https://economictimes.indiatimes.com/mf/rssfeeds/359241701.cms"),
               ("BusinessLine", "https://www.thehindubusinessline.com/portfolio/mutual-funds/feeder/default.rss"),
               ("SEBI", "https://www.sebi.gov.in/sebirss.xml")]
-KINDS = [("Collections", r"(\bnfos?\b|new fund|fund offer|maiden|\bsif\b).*(collect|garner|mobilis|mobiliz|raises?\b|crore)|(collects?|garners?|mobili[sz]es?|raises?) (rs|₹|over|nearly).*\b(nfo|fund offer)"),
+KINDS = [("Collections", r"(\bnfos?\b|new fund|fund offer|maiden).*(collect|garner|mobilis|mobiliz|raises?\b|crore)|(collects?|garners?|mobili[sz]es?|raises?) (rs|₹|over|nearly).*\b(nfo|fund offer)"),
          ("Filings", r"draft (document|papers|offer)|files? (for|draft|with sebi)|sebi (nod|approval|clears)"),
          ("Launches", r"\bnfos?\b|launch|new fund|unveils|to open|opens for"),
-         ("People", r"appoint|resign|steps down|quits|joins|\bceo\b|\bcio\b|fund manager (change|exit)"),
+         ("People", r"\bappoint|resign|steps down|quits|joins|\bceo\b|\bcio\b|fund manager (change|exit)"),
          ("Rules", r"\bsebi\b|\bamfi\b.*(rule|norm|guideline)|expense ratio|\bter\b|regulation|circular|exit load"),
          ("Flows", r"inflows?|outflows?|\baum\b|\bsips?\b.*(record|crore|lakh|stoppage|account)|folios?|net (sales|flows)|assets under|investor base")]
-ADVICE = r"should you|should i|top \d+|best |which |how (to|much)|\d+ .*funds? (deliver|offer|with|give|lost?e|turn|that)|among \d+|portfolio\?|year-old|retire|calculator|annualised|\d+-year|do you own|have you invested|recommend|worst|to invest"
+ADVICE = r"should you|should i|top \d+|best |which |how (to|much)|\d+ .*funds? (deliver|offer|with|give|lost?e|turn|that)|among \d+|portfolio\?|year-old|retire|calculator|annualised|\d+-year|do you own|have you invested|recommend|worst|to invest|\bcan a\b|help you|portfolio|samvat|life insurance|check timeline"
 
 def fund_news():
     """Industry news kept for 60 days and sorted by what it is about. Fund-picking advice is left out."""
@@ -244,7 +246,7 @@ def stocks():
         if r["SERIES"].strip() == "EQ":
             c, p = num(r["CLOSE_PRICE"]), num(r["PREV_CLOSE"])
             if p:
-                eq[r["SYMBOL"].strip()] = (c, round((c / p - 1) * 100, 2), round(num(r["TURNOVER_LACS"]) / 100))
+                eq[r["SYMBOL"].strip()] = (c, round((c / p - 1) * 100, 2), round(num(r["TURNOVER_LACS"]) / 100), num(r["HIGH_PRICE"]), num(r["LOW_PRICE"]))
     if len(eq) < 1000:
         raise RuntimeError("price file is short")
     big = sorted(((s, *eq[s]) for s in n500 if s in eq), key=lambda x: x[2])
@@ -254,21 +256,25 @@ def stocks():
              heat=[[s, n500.get(s, s), *eq[s][:2]] for s in n50 if s in eq], turnover=sum(v[2] for v in eq.values()))
     try:
         t = get(f"{NSE}content/CM_52_wk_High_low_{d:%d%m%Y}.csv").decode("utf-8", "replace")
-        W = [r for r in csv.DictReader(io.StringIO(t[t.index('"SYMBOL"'):])) if r["SERIES"] == "EQ"]
-        key = f"{d:%d-%b-%Y}".upper()
-        M["high"], M["low"] = ([r["SYMBOL"] for r in W if r[c] == key] for c in ("52_Week_High_Date", "52_Week_Low_DT"))
+        # The file holds the range up to the day before, so a new high is a day's high at or above it.
+        val = lambda x: float(x.replace(",", "")) if re.match(r"\s*[\d.,]+$", x) else None
+        W = [(r["SYMBOL"], val(r["Adjusted_52_Week_High"]), val(r["Adjusted_52_Week_Low"])) for r in csv.DictReader(io.StringIO(t[t.index('"SYMBOL"'):])) if r["SERIES"] == "EQ" and r["SYMBOL"] in eq]
+        M["high"], M["low"] = [s for s, h, _ in W if h and eq[s][3] >= h], [s for s, _, l in W if l and eq[s][4] <= l]
         M["highs"], M["lows"] = len(M["high"]), len(M["low"])
         M["high"], M["low"] = [s for s in M["high"] if s in n500][:30], [s for s in M["low"] if s in n500][:30]
     except Exception as e:
         M["note52"] = str(e)[:60]
     firm = r"\b(ltd|limited|fund|llp|capital|bank|trust|insurance|securities|pvt|plc|inc|lp|l p|investments?|partners|amc|mutual)\b"
-    deals = []
+    net = {}
     for f in ("block", "bulk"):
         for r in rows_of(f"{NSE}content/equities/{f}.csv"):
-            if re.search(firm, (r.get("Client Name") or "").lower()):  # firms only, no private persons
+            who = r.get("Client Name") or ""
+            if re.search(firm, who.lower()):  # firms only, no private persons
                 v = num(r["Quantity Traded"]) * num(r["Trade Price / Wght. Avg. Price"]) / 1e7
-                deals.append([r["Date"], r["Security Name"], r["Client Name"].title(), r["Buy/Sell"].title(), round(v, 1), f])
-    M["deals"] = sorted(deals, key=lambda x: -x[4])[:16]
+                x = net.setdefault((r["Date"].title(), r["Security Name"].strip(), who.strip()), [0, 0])
+                x[r["Buy/Sell"].strip().upper() != "BUY"] += v
+    # A firm that buys and sells the same shares on one day is trading, not taking a stake.
+    M["deals"] = sorted(([d_, sec, who, round(b - c, 1)] for (d_, sec, who), (b, c) in net.items() if abs(b - c) > 0.2 * max(b, c)), key=lambda x: -abs(x[3]))[:14]
     poi = list(csv.reader(io.StringIO(get(f"{NSE}content/nsccl/fao_participant_oi_{d:%d%m%Y}.csv").decode().strip())))
     M["poi"] = [[r[0], int(r[1]), int(r[2])] for r in poi if r and r[0] in ("Client", "DII", "FII", "Pro")]
     z = zipfile.ZipFile(io.BytesIO(get(f"{NSE}content/fo/BhavCopy_NSE_FO_0_0_0_{d:%Y%m%d}_F_0000.csv.zip")))
@@ -280,7 +286,7 @@ def stocks():
             o["all"][r["OptnTp"]] += q
             o["by"].setdefault(r["XpryDt"], {}).setdefault(num(r["StrkPric"]), {"CE": 0, "PE": 0})[r["OptnTp"]] += q
     M["opt"] = []
-    for s, o in O.items():
+    for s, o in sorted(O.items(), reverse=True):
         x = min(k for k in o["by"] if k > d.isoformat())
         B = o["by"][x]
         pain = min(B, key=lambda k: sum(v["CE"] * max(k - j, 0) + v["PE"] * max(j - k, 0) for j, v in B.items()))
@@ -353,13 +359,14 @@ US = [("CPILFESL", "Core inflation", "yoy"), ("CPIAUCSL", "Consumer inflation", 
 
 @every(3)
 def us_economy():
-    data = fred_csv([i for i, _, _ in US] + ["DFEDTARU", "DFEDTARL", "ECBDFR"], today - dt.timedelta(days=1200))
+    ids, start = [i for i, _, _ in US] + ["DFEDTARU", "DFEDTARL", "ECBDFR"], today - dt.timedelta(days=1200)
+    data = {k: v for n in range(0, len(ids), 8) for k, v in fred_csv(ids[n:n + 8], start).items()}  # FRED returns 12 series at most
     out = []
     for i, name, how in US:
         s = data[i]
         if how == "yoy":
             by = dict(s)
-            s = [(d, round((v / by[d.replace(year=d.year - 1)] - 1) * 100, 2)) for d, v in s if d.replace(year=d.year - 1) in by] if not any(d.day == 29 and d.month == 2 for d, _ in s) else s
+            s = [(d, round((v / by[d.replace(year=d.year - 1)] - 1) * 100, 2)) for d, v in s if d.replace(year=d.year - 1) in by]
         elif how == "diff":
             s = [(b[0], round(b[1] - a[1])) for a, b in zip(s, s[1:])]
         if not s:
