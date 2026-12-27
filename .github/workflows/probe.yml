@@ -10,7 +10,7 @@ jobs:
         with: {path: state, key: "probe-${{ github.run_id }}", restore-keys: probe-}
       - run: |
           pip -q install xlrd==2.0.1 pypdf
-          echo "aW1wb3J0IHN5cyxvcyxzaHV0aWw7IHN5cy5wYXRoLmluc2VydCgwLG9zLmdldGN3ZCgpKQpzaHV0aWwuY29weSgnc3RhdGUvZGF0YS5qc29uJywnc2l0ZS9kYXRhLmpzb24nKQppbXBvcnQgY29tbW9uLGFyYgpwcmludCgnQEBtJyxsaXN0KGNvbW1vbi5EKVs6M10pOyBhcmIuQlVER0VUPTI1MDsgcHJpbnQoJ0BAbScsYXJiLnNwcmVhZHMoKSkK" | base64 -d > /tmp/x.py
+          echo "cHJpbnQoJ0BAeCcpCg==" | base64 -d > /tmp/x.py
           python3 /tmp/x.py
           if [ -f state/data.json ]; then cp state/data.json site/data.json; fi
           time python3 refresh.py

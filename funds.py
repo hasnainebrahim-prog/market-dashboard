@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from common import D, get, today
 from deep import clean, every, house
 
-NAVS, RANKS, MOVES, ROLLING = "state/navs2.json", "state/ranks.json", "state/moves.json", "state/rolling.json"
+NAVS, RANKS, MOVES, ROLLING = "state/navs3.json", "state/ranks.json", "state/moves.json", "state/rolling.json"
 HISTORY = "https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx?frmdt={0:%d-%b-%Y}&todt={0:%d-%b-%Y}"
 day = lambda s: dt.datetime.strptime(s.strip(), "%d-%b-%Y").date()
 
@@ -85,22 +85,22 @@ def universe():
         raise RuntimeError(f"only {len(out)} schemes in AMFI's NAV file")
     return out
 
-def navs_on(d, codes, equity):
-    """NAVs on a date, or on the last trading day before it."""
+def navs_on(d, codes, equity, debt):
+    """NAVs on a date, or on the last trading day before it. The share and debt markets have different holidays, so each side is looked for on its own."""
+    got = {}
     for back in range(6):
         x = d - dt.timedelta(days=back)
         if x.weekday() > 4:
             continue
-        got = {}
         for line in get(HISTORY.format(x), timeout=90).decode("utf-8", "replace").splitlines():
             p = line.split(";")
             if len(p) == 8 and p[0] in codes:
                 try:
                     if float(p[6]) > 0:
-                        got[p[0]] = float(p[6])
+                        got.setdefault(p[0], float(p[6]))
                 except ValueError:
                     pass
-        if len(equity & got.keys()) >= 100:
+        if len(equity & got.keys()) >= 100 and len(debt & got.keys()) >= 80:
             return got
     raise RuntimeError(f"no NAVs near {d}")
 
@@ -111,6 +111,7 @@ def years_back(d, y):
 def performance():
     U = universe()
     codes, equity = set(U), {k for k, u in U.items() if u["g"] == "Equity"}
+    debt = {k for k, u in U.items() if u["g"] == "Debt" and not re.search("Liquid|Overnight", u["c"])}
     last = max(u["d"] for k, u in U.items() if k in equity)
     ends, e = [], last.replace(day=1) - dt.timedelta(days=1)
     for _ in range(121):  # ten years: five years of five-year rolling returns
@@ -122,8 +123,8 @@ def performance():
     starts = {"3m": last - dt.timedelta(days=91), "6m": last - dt.timedelta(days=182), "1y": years_back(last, 1), "3y": years_back(last, 3), "5y": years_back(last, 5)}
     need = [x for x in ends if x.isoformat() not in held]
     with ThreadPoolExecutor(3) as pool:
-        base = dict(zip(starts, pool.map(lambda d: navs_on(d, codes, equity), starts.values())))
-        for x, v in zip(need, pool.map(lambda d: navs_on(d, codes, equity), need)):
+        base = dict(zip(starts, pool.map(lambda d: navs_on(d, codes, equity, debt), starts.values())))
+        for x, v in zip(need, pool.map(lambda d: navs_on(d, codes, equity, debt), need)):
             held[x.isoformat()] = v
     os.makedirs("state", exist_ok=True)
     json.dump(held, open(NAVS, "w"), separators=(",", ":"))
@@ -337,6 +338,7 @@ def launches():
         o = a[a.find("Open for subscription"):a.find("Recently closed")]
         found += [(n, h, near(x) if x else today.isoformat(), near(c)) for n, h, c, x in re.findall(r"([A-Z][^:]{5,80}?(?:Fund|Short(?! Fund))) ([A-Z][\w &]{2,30}?) Mutual Fund Closes (\d+ [A-Z][a-z]{2})(?:.{0,30}?Opened (\d+ [A-Z][a-z]{2}))?", o)]
         for n, h, op, cl in found:
+            n = re.sub(r"^.*(?:awaited|Opening soon) ", "", n)
             old = next((k for k in L if plain(k) == plain(n)), None)
             if old and (L[old]["src"] == "AMFI" or not op and L[old]["open"]):
                 continue
@@ -344,7 +346,7 @@ def launches():
             L[n] = dict(amc=house(h), open=op, close=cl, src="SIF360", url="https://www.sif360.com/sifTracker/" + ("upcomingNfo" if op > today.isoformat() or not op else "liveNfo"))
         F = S.setdefault("filed", {})
         for h, d, n in re.findall(r"([A-Z][\w ]{2,24}?) Mutual Fund (\d\d [A-Z][a-z]{2}) (.{8,80}?(?:Fund|Short(?! Fund))) (?=Equity|Hybrid|Debt|Sector|Active)", text("sifFilings").split("before the NFO")[-1]):
-            F[n] = [near(d), house(re.sub(r"^.*(?:Short|Rotation|Allocator|Earlier filings [A-Z][a-z]+) ", "", h)), n]
+            F[n] = [near(d), house(re.sub(r"^.*(?:Short|Rotation|Allocator|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) ", "", h)), n]
         note = f", {len(found)} offers and {len(F)} filings on SIF360"
     except Exception as e:
         note = f", SIF360 {e}"[:60]
