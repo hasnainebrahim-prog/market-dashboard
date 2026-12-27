@@ -4,12 +4,13 @@ Value Research reads the addenda and lists them in one place, so each entry link
 import datetime as dt, html, json, re, time
 from common import D, get, now, today
 from deep import clean, house
+from funds import BRANDS
 
 SITE = "https://www.valueresearchonline.com/stories/"
 KEEP, PAGES, PER_RUN = 90, 14, 130
 SKIP = r"income distribution|\bidcw\b|dividend|\bnfo\b|new fund offer|launch|unit split|segregated"
-KINDS = [("Fund manager", r"fund manag|manager change|co-manager"), ("Exit load", r"exit load"), ("Merger", r"merge"), ("Name", r"name (?:change|revis)|change in (?:the )?(?:scheme )?name|renam|scheme name"),
-         ("Minimum amount", r"minimum|sip amount|instal"), ("Open or shut", r"suspen|resum|discontinu|subscription|restrict|limit|wind|matur|reopen"), ("People", r"\bceo\b|\bcio\b|appoint|resign|designat|amc name"), ("Strategy", r"benchmark|fundamental|objective|asset allocation|attribute|categor|strateg|risk")]
+KINDS = [("Fund manager", r"fund manag|manager change|co-manager"), ("Exit load", r"exit load"), ("Merger", r"merge"), ("Name", r"name (?:change|revis)|change in (?:the )?(?:scheme )?name|renam|scheme name|amc name"),
+         ("Minimum amount", r"minimum|sip amount|instal"), ("Open or shut", r"suspen|resum|discontinu|subscription|restrict|limit|wind|matur|reopen"), ("People", r"\bceo\b|\bcio\b|appoint|resign|designat"), ("Strategy", r"benchmark|fundamental|objective|asset allocation|attribute|categor|strateg|risk")]
 
 def cells(table):
     """Rows of an HTML table, with merged cells filled in."""
@@ -76,12 +77,8 @@ def article(n):
     name = m[1] if m else n["rows"][0][0] if n.get("rows") else ""
     if name:
         n["amc"] = house(name)
-    elif first.split()[0] in SIF_NAMES():
-        n["amc"] = SIF_NAMES()[first.split()[0]]
-
-def SIF_NAMES():
-    """Brands of the specialised funds, such as Magnum or qsif, and the house behind each."""
-    return {r[0].split()[0]: r[1] for r in D.get("sif", {}).get("rows", [])}
+    elif first.split()[0] in BRANDS:  # specialised funds go by a brand, such as H-SIF
+        n["amc"] = BRANDS[first.split()[0]]
 
 def notices():
     last = D.get("noticesran")
@@ -102,12 +99,13 @@ def notices():
         if min(g[3] for g in got) < since:
             break
         time.sleep(0.5)
-    bad = 0
+    began = time.monotonic()
     for n in [n for n in sorted(have.values(), key=lambda n: n["d"], reverse=True) if "b" not in n and n.get("tries", 0) < 5][:PER_RUN]:
+        if time.monotonic() - began > 90:  # the rest waits for the next run
+            break
         try:
             article(n)
-        except Exception as e:
-            bad += 1
+        except Exception:
             n["tries"] = n.get("tries", 0) + 1
         time.sleep(0.4)
     D["notices"] = sorted((n for n in have.values() if n["d"] >= since), key=lambda n: (n["d"], n["id"]), reverse=True)

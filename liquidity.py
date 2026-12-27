@@ -1,6 +1,6 @@
 """RBI money market operations: banking liquidity, repo and reverse repo auctions, bond sales and purchases.
 Everything is read from RBI's press releases. Older ones are filled in a few at a time, newest first."""
-import re, datetime as dt, urllib.parse
+import re, datetime as dt, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from common import D, get, today
 from deep import clean, num
@@ -9,6 +9,7 @@ from common import UA
 
 URL = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"
 KEEP, PER_RUN, MONTHS = 190, 150, 12  # days kept, releases read in one run, months looked back at the start
+BUDGET = 75  # seconds for one run: RBI's site can be slow, and the rest can wait for the next run
 N = r"(-?[\d,]+(?:\.\d+)?)"
 DATE = r"([A-Z][a-z]+ \d{1,2}, \d{4})"
 WANT = [("mmo", r"^Money Market Operations as on"), ("result", r"^Result of the .*(VRR|Variable Rate)"), ("call", r"^RBI to conduct .*(VRR|Variable Rate)"),
@@ -111,22 +112,23 @@ def plan(L, title, t, i):
 
 def liquidity():
     L = D.setdefault("liq", dict(days={}, durable={}, out=[], ops={}, calls={}, bonds={}, plans={}, wait={}, had=[], months=[]))
+    began = time.monotonic()
+    late = lambda: time.monotonic() - began > BUDGET
     had, page = set(L["had"]), get(URL, timeout=30).decode("utf-8", "replace")
     found = titles(page)
     if not found:
         raise RuntimeError("RBI's list of releases has a new shape")
-    first, new = today.replace(day=1), 0
+    first = today.replace(day=1)
     for back in range(MONTHS):
         y, m = divmod(first.year * 12 + first.month - 1 - back, 12)
         key = f"{y}-{m + 1:02d}"
-        if key not in L["months"] and new < 6:
+        if key not in L["months"] and not late():
             old = titles(archive(page, y, m + 1))
             if old:
                 if back > KEEP // 31:  # further back only the rare ones: bond sales, purchases and dollar swaps
                     old = {i: v for i, v in old.items() if v[0] in ("bond", "swap")}
                 found.update(old)
                 L["months"].append(key)
-                new += 1
     for i, (k, t) in found.items():
         if i not in had and i not in L["wait"]:
             L["wait"][i] = [k, t, 0]
@@ -134,11 +136,11 @@ def liquidity():
     def load(i):
         try:
             return i, read(i)
-        except Exception as e:
+        except Exception:
             return i, None
     bad = []
     with ThreadPoolExecutor(3) as pool:
-        for i, t in pool.map(load, todo):
+        for i, t in (x for at in range(0, len(todo), 9) if not late() for x in pool.map(load, todo[at:at + 9])):
             kind, title, tries = L["wait"][i]
             try:
                 if not t:
