@@ -10,7 +10,7 @@ jobs:
         with: {path: state, key: "probe-${{ github.run_id }}", restore-keys: probe-}
       - run: |
           pip -q install xlrd==2.0.1
-          echo "aW1wb3J0IHVybGxpYi5yZXF1ZXN0LHJlLGpzb24seGxyZApVQT17IlVzZXItQWdlbnQiOiJtYXJrZXQtZGFzaGJvYXJkLzEuMCAocGVyc29uYWwgZmVlZCByZWFkZXIpIn0KZGVmIGcodSx0PTMwKToKICAgIHRyeToKICAgICAgICByPXVybGxpYi5yZXF1ZXN0LnVybG9wZW4odXJsbGliLnJlcXVlc3QuUmVxdWVzdCh1LGhlYWRlcnM9VUEpLHRpbWVvdXQ9dCk7Yj1yLnJlYWQoKTtwcmludCgnQEBPSycsci5zdGF0dXMsbGVuKGIpLHVbOjE1MF0pO3JldHVybiBiCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6IHByaW50KCdAQE5PJyxzdHIoZSlbOjgwXSx1WzoxNTBdKTtyZXR1cm4gYicnCkE9J2h0dHBzOi8vd3d3LmFtZmlpbmRpYS5jb20nCnByaW50KCdAQGInLGcoQSsnL2FwaS9zaWYtbmF2LWhpc3Rvcnk/cXVlcnlfdHlwZT1hbGxfZm9yX2RhdGUmZnJvbV9kYXRlPTIwMjYtMTEtMjMnKVs6OTAwXS5kZWNvZGUoKSkKZm9yIG0gaW4gKCdub3YyMDI2JywnanVsMjAyNicsJ2phbjIwMjYnLCdvY3QyMDI1Jyk6CiAgICBiPWcoJ2h0dHBzOi8vcG9ydGFsLmFtZmlpbmRpYS5jb20vc3BhZ2VzL3NpZl9hbSVzcmVwby54bHMnJW0pCiAgICBpZiBiOgogICAgICAgIHc9eGxyZC5vcGVuX3dvcmtib29rKGZpbGVfY29udGVudHM9YikKICAgICAgICBmb3IgcyBpbiB3LnNoZWV0cygpOgogICAgICAgICAgICBwcmludCgnQEBqcycsbSxzLm5hbWUscy5ucm93cyxzLm5jb2xzKQogICAgICAgICAgICBpZiBtIGluKCdub3YyMDI2Jywnb2N0MjAyNScpOgogICAgICAgICAgICAgICAgZm9yIHIgaW4gcmFuZ2UobWluKHMubnJvd3MsNzUpKTogcHJpbnQoJ0BAYicscixbc3RyKHgpWzo0OF0gZm9yIHggaW4gcy5yb3dfdmFsdWVzKHIpIGlmIHghPScnXSkK" | base64 -d > /tmp/x.py
+          echo "cHJpbnQoIkBAc2tpcCIpCg==" | base64 -d > /tmp/x.py
           python3 /tmp/x.py
           if [ -f state/data.json ]; then cp state/data.json site/data.json; fi
           time python3 refresh.py

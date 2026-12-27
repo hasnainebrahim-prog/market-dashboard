@@ -252,5 +252,352 @@
     "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
    ]
   ]
- }
+ },
+ "sifhouses": {
+  "asof": "30 Nov 2026",
+  "url": "https://www.sif360.com/sif-aum",
+  "rows": [
+   [
+    "Edelweiss",
+    15690
+   ],
+   [
+    "ICICI Prudential",
+    7338
+   ],
+   [
+    "SBI",
+    5901
+   ],
+   [
+    "quant",
+    5055
+   ],
+   [
+    "Kotak Mahindra",
+    4659
+   ],
+   [
+    "HSBC",
+    2113
+   ],
+   [
+    "Tata",
+    1456
+   ],
+   [
+    "Aditya Birla Sun Life",
+    1360
+   ],
+   [
+    "360 ONE",
+    1350
+   ],
+   [
+    "Invesco",
+    871
+   ],
+   [
+    "Jio BlackRock",
+    744
+   ],
+   [
+    "Mirae Asset",
+    421
+   ],
+   [
+    "Bandhan",
+    357
+   ],
+   [
+    "Sundaram",
+    320
+   ],
+   [
+    "Franklin Templeton",
+    236
+   ],
+   [
+    "ITI",
+    225
+   ],
+   [
+    "Mahindra Manulife",
+    220
+   ],
+   [
+    "Union",
+    150
+   ],
+   [
+    "The Wealth Company",
+    139
+   ],
+   [
+    "AlphaGrep",
+    49
+   ]
+  ]
+ },
+ "views": [
+  {
+   "house": "SBI",
+   "date": "2026-10-23",
+   "equity": [
+    "Positive",
+    "Large caps look ready to recover, because sentiment towards them was very low. Its model favoured 60% equity and 40% debt."
+   ],
+   "debt": [
+    "Cautious",
+    "Expects debt markets to stay volatile while global yields are high."
+   ],
+   "gold": [
+    "No view",
+    ""
+   ],
+   "links": [
+    [
+     "Business Standard, 18 Oct",
+     "https://www.business-standard.com/markets/news/mutual-funds-strike-positive-tone-on-equities-as-valuations-ease-126101800421_1.html"
+    ],
+    [
+     "Value Research, 23 Oct",
+     "https://www.valueresearchonline.com/stories/230044/sbi-mutual-fund-debashish-mishra-interview/"
+    ]
+   ],
+   "note": "From press reports. Its own outlook page could not be read."
+  },
+  {
+   "house": "ICICI Prudential",
+   "date": "2026-12-07",
+   "equity": [
+    "Neutral",
+    "Its valuation index is in the neutral zone. Prefers large caps, as mid and small caps still cost more than usual. Invest in stages."
+   ],
+   "debt": [
+    "Positive",
+    "Likes Indian bonds as a contrarian idea and expects lower global rates in 2027."
+   ],
+   "gold": [
+    "Neutral",
+    "Hold some after the correction, but not a large share."
+   ],
+   "links": [
+    [
+     "AirNews, 7 Dec",
+     "https://www.airnews.in/articles/57ee9a61ee-s-naren-sees-crude-oil-drop-as-india-s-biggest-market-trigger"
+    ],
+    [
+     "House outlook, Nov",
+     "https://www.icicipruamc.com/blob/knowledgecentre/general-material/market-outlook/monthly/Equity%20Market%20Outlook%20November%202026.pdf"
+    ]
+   ],
+   "note": ""
+  },
+  {
+   "house": "HDFC",
+   "date": "2026-12-10",
+   "equity": [
+    "Neutral",
+    "After November's rally the Nifty is near or above its average valuation, at about 19 times forward earnings. Stock selection matters more."
+   ],
+   "debt": [
+    "Positive",
+    "Constructive over the medium to long term. Suggests corporate bond funds of 2 to 4 years, and adding long duration in stages."
+   ],
+   "gold": [
+    "No view",
+    ""
+   ],
+   "links": [
+    [
+     "Market review, Dec",
+     "https://www.hdfcfund.com/learn/macros-markets-more/market-review/market-review-december-2026"
+    ]
+   ],
+   "note": ""
+  },
+  {
+   "house": "Nippon India",
+   "date": "2026-09-15",
+   "equity": [
+    "Positive",
+    "Valuations look reasonable for the long term. Prefers large cap and hybrid funds, with mid and small caps through staggered investing."
+   ],
+   "debt": [
+    "No view",
+    "Describes rising yields and a possible rate rise, without recommending a position."
+   ],
+   "gold": [
+    "No view",
+    ""
+   ],
+   "links": [
+    [
+     "Equity outlook, Sep",
+     "https://mf.nipponindiaim.com/LearnAndInvest/MarketOutlook/September-2026/Equity-Market-Outlook.html"
+    ],
+    [
+     "Debt outlook, Sep",
+     "https://mf.nipponindiaim.com/LearnAndInvest/MarketOutlook/September-2026/Fixed-Income-Market-Outlook.html"
+    ]
+   ],
+   "note": "The day is approximate. No later outlook is listed on its site."
+  },
+  {
+   "house": "Kotak Mahindra",
+   "date": "2026-12-08",
+   "equity": [
+    "Positive",
+    "Overweight large and mid caps, neutral on small caps. Prefers financials, industrials, healthcare and consumption."
+   ],
+   "debt": [
+    "Neutral",
+    "Expects the repo rate to peak at 6.25% and a 10-year yield of 7.25% to 7.45%. Suggests spreading short duration investments over three months."
+   ],
+   "gold": [
+    "Positive",
+    "Overweight gold. Tactical on silver."
+   ],
+   "links": [
+    [
+     "Cafemutual, 9 Dec",
+     "https://cafemutual.com/news/industry/39509-market-outlook-2027-kotak-mf-remains-overweight-on-equities-and-gold"
+    ],
+    [
+     "Fintech BizNews, 8 Dec",
+     "https://fintechbiznews.com/finserv-mf-amcs/opportunities-in-equities-fixed-income-bullion"
+    ]
+   ],
+   "note": ""
+  },
+  {
+   "house": "Aditya Birla Sun Life",
+   "date": "2026-12-16",
+   "equity": [
+    "Neutral",
+    "Calls the Nifty fairly valued at 19.2 times forward earnings and small caps stretched. Likes banks, metals, staples, IT and power."
+   ],
+   "debt": [
+    "Positive",
+    "Add high-quality duration gradually as yields rise, without trying to time the last rate rise."
+   ],
+   "gold": [
+    "No view",
+    ""
+   ],
+   "links": [
+    [
+     "Market outlook, Dec",
+     "https://mutualfund.adityabirlacapital.com/abslamc-knowledge-centre/articles/market-outlook-december-2026"
+    ]
+   ],
+   "note": ""
+  },
+  {
+   "house": "UTI",
+   "date": "2026-10-18",
+   "equity": [
+    "Positive",
+    "Finds the risk and reward attractive enough for lump sums, with a tilt to large caps. Sees financials as the biggest opportunity."
+   ],
+   "debt": [
+    "Positive",
+    "Prefers 2 to 4 year bonds to a large long-duration holding. Thinks most of the rise in yields is over."
+   ],
+   "gold": [
+    "No view",
+    ""
+   ],
+   "links": [
+    [
+     "Fund Watch, Nov",
+     "https://d3ce1o48hc5oli.cloudfront.net/s3fs-public/2026-11/uti_fund_watch_active_november_2026_revised.pdf?VersionId=K_98xA.i3Utqi1Deunut47wWyibSSigv"
+    ]
+   ],
+   "note": "October interviews, reprinted in its November Fund Watch."
+  },
+  {
+   "house": "Axis",
+   "date": "2026-12-24",
+   "equity": [
+    "Neutral",
+    "Its November note was constructive, favouring banks, discretionary spending and industrials. Reports on its 2027 outlook say it advises caution."
+   ],
+   "debt": [
+    "Positive",
+    "Overweight 3 to 5 year corporate bonds. Cautious on long state government bonds. Add duration in stages."
+   ],
+   "gold": [
+    "Positive",
+    "Keeps a positive medium-term view after the 2026 fall, citing central bank buying."
+   ],
+   "links": [
+    [
+     "Equity note, Nov",
+     "https://www.axismf.com/efactsheet/Nov-2026/Innerpage/equity-market.html"
+    ],
+    [
+     "Debt note, Nov",
+     "https://www.axismf.com/efactsheet/Nov-2026/Innerpage/fixed-income-outlook.html"
+    ],
+    [
+     "2027 outlook, reported 24 Dec",
+     "https://www.newsminimalist.com/articles/axis-mutual-fund-advises-debt-and-gold-investments-for-2027-3705a26b"
+    ]
+   ],
+   "note": ""
+  },
+  {
+   "house": "DSP",
+   "date": "2026-12-05",
+   "equity": [
+    "Neutral",
+    "More constructive than two years ago, but says November's rally used up some of the margin of safety. Likes private banks and quality large caps."
+   ],
+   "debt": [
+    "No view",
+    ""
+   ],
+   "gold": [
+    "Positive",
+    "Sees gold about 22% below its own estimate of fair value. Suggests buying in stages, silver too."
+   ],
+   "links": [
+    [
+     "Netra, Dec",
+     "https://www.dspim.com/insights-and-downloads/file/3782/Netra-Early-Warnings-Signals-Through-Charts"
+    ],
+    [
+     "Business Standard, 17 Nov",
+     "https://www.business-standard.com/markets/interviews/nov-market-rally-trims-margin-of-safety-be-selective-sahil-kapoor-dsp-mf-126111700261_1.html"
+    ]
+   ],
+   "note": ""
+  },
+  {
+   "house": "Mirae Asset",
+   "date": "2026-06-07",
+   "equity": [
+    "Positive",
+    "Expected earnings to grow about 14% a year. Overweight private financials, discretionary spending and healthcare. Underweight energy, capital goods and IT."
+   ],
+   "debt": [
+    "No view",
+    ""
+   ],
+   "gold": [
+    "No view",
+    ""
+   ],
+   "links": [
+    [
+     "Business Standard, 7 Jun",
+     "https://www.business-standard.com/amp/markets/interviews/valuations-offer-meaningful-room-for-re-rating-mirae-asset-mf-cio-126060700333_1.html"
+    ]
+   ],
+   "note": "No later outlook was found, so this may be out of date."
+  }
+ ],
+ "viewsasof": "27 Dec 2026"
 }

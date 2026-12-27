@@ -176,6 +176,7 @@ def manual():
     """Hand-typed figures win over the carried-over copy, so an edit to manual.json shows at the next refresh."""
     m = json.load(open("manual.json", encoding="utf-8"))
     D["events"], D["india"] = m["events"], m["india"]
+    D["views"], D["viewsasof"], D["sifhouses"] = m["views"], m["viewsasof"], m["sifhouses"]
     M = D.get("amfi", {})
     D["mf"] = [[k, M.get(f"{dt.datetime.strptime(k, '%b %Y'):%Y-%m}", {}).get("aum"), v] for k, v in m["sip"].items()]
 

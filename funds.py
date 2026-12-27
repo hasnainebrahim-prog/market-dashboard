@@ -19,7 +19,17 @@ def category(line):
     m = re.match(r"Open Ended Schemes\s*\(\s*(Equity|Hybrid|Debt|Income/Debt Oriented) Schemes? - (.+?)\s*\)$", line)
     if m:
         name = re.sub(r"\s+Fund$", "", m[2].strip())
-        return ("Debt" if "Debt" in m[1] else m[1]), SAME.get(name, name)
+        group = "Debt" if "Debt" in m[1] else m[1]
+        return group, "Sectoral Debt" if group == "Debt" and name == "Sectoral" else SAME.get(name, name)
+
+KEEP = {"UTI", "SBI", "DSP", "LIC", "MF", "ITI", "PSU", "BNP", "HSBC", "PGIM", "ELSS", "JM", "AI", "ESG", "HDFC", "ICICI", "NJ", "MNC", "PSE", "BFSI", "IT"}
+
+def tidy(n):
+    """Scheme names without old names in brackets, and not in capitals."""
+    n = re.sub(r"\s*\(\s*(erstwhile|formerly|earlier).*?\)", "", clean(n), flags=re.I)
+    if n.count("Fund") == 0 and sum(ch.isupper() for ch in n) > len(n) * .5:
+        return " ".join(w if w in KEEP else w.lower() if w in ("OF", "AND") else w.capitalize() for w in n.split())
+    return re.sub(r"^(BANDHAN|AXIS|TRUSTMF|BARODA)\b", lambda m: m[1].capitalize(), n)
 
 def universe():
     """Regular plan, growth option: what a distributor's client holds, after costs."""
@@ -37,7 +47,7 @@ def universe():
             except ValueError:
                 continue
             if nav > 0 and d >= today - dt.timedelta(days=7):
-                name = re.sub(r"\s*\((erstwhile|formerly).*?\)", "", clean(p[3]), flags=re.I)
+                name = tidy(p[3])
                 out[p[0]] = dict(n=name, amc=amc, g=cat[0], c=cat[1], nav=nav, d=d)
     if len(out) < 800:
         raise RuntimeError(f"only {len(out)} schemes in AMFI's NAV file")
@@ -121,4 +131,68 @@ def performance():
 
 KNOWN = lambda: {r[0] for r in D.get("amcs", {}).get("rows", [])}
 
-SOURCES = (performance,)
+# ---- Specialised investment funds (SIFs) ----
+BRANDS = {"Altiva": "Edelweiss", "iSIF": "ICICI Prudential", "Magnum": "SBI", "qsif": "quant", "Infinity": "Kotak Mahindra", "RedHex": "HSBC", "Titanium": "Tata", "Apex": "Aditya Birla Sun Life",
+          "Dyna": "360 ONE", "Summit": "Invesco", "Prism": "Jio BlackRock", "Platinum": "Mirae Asset", "Arudha": "Bandhan", "Select": "Sundaram", "Sapphire": "Franklin Templeton",
+          "Diviniti": "ITI", "MSIF": "Mahindra Manulife", "Arthaya": "Union", "WSIF": "The Wealth Company", "Eminence": "AlphaGrep"}
+
+def sif_month(y, m):
+    import xlrd
+    b = xlrd.open_workbook(file_contents=get(f"https://portal.amfiindia.com/spages/sif_am{dt.date(y, m, 1):%b}{y}repo.xls".replace("am" + f"{dt.date(y, m, 1):%b}", "am" + f"{dt.date(y, m, 1):%b}".lower())))
+    s, group, cats, total = b.sheet_by_index(0), "", [], None
+    for r in range(s.nrows):
+        v = s.row_values(r)
+        name = clean(str(v[1] or v[0]))
+        low = (str(v[0]) + " " + str(v[1])).lower()
+        nums = v[2:8]
+        if not all(isinstance(x, float) for x in nums):
+            if "oriented" in low or "hybrid investment" in low:
+                group = "Equity" if "equity" in low else "Debt" if "debt" in low else "Hybrid"
+        elif "grand total" in low:
+            total = nums
+        elif "sub total" not in low and nums[0]:
+            cats.append([group, name.replace(" Long-Short Fund", ""), int(nums[0]), int(nums[1]), round(nums[4], 1), round(nums[5])])  # group, name, strategies, folios, net flow, assets
+    if not total:
+        raise RuntimeError("SIF report has a new shape")
+    new, n = [], b.sheet_by_index(1)
+    for r in range(n.nrows):  # the first few reports list new strategies without amounts for each
+        v = n.row_values(r)
+        if len(v) == 4 and isinstance(v[3], float) and v[1] and v[2] == 1:
+            new.append([clean(v[1]), clean(v[0]).replace(" Long-Short Fund", ""), round(v[3])])
+    return dict(aum=round(total[5]), net=round(total[4], 1), folios=int(total[1]), n=int(total[0]), cats=cats, new=new)
+
+@every(6)
+def sifs():
+    """Specialised investment funds: AMFI's monthly report since October 2025, and returns from daily NAVs."""
+    S = D.setdefault("sif", {})
+    M, y, m, bad = S.setdefault("months", {}), today.year, today.month, 0
+    while (y, m) > (2025, 10):
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+        if f"{y}-{m:02d}" not in M:
+            try:
+                M[f"{y}-{m:02d}"] = sif_month(y, m)
+            except Exception:  # a month that is not out yet, or an odd file
+                bad += 1
+    api = "https://www.amfiindia.com/api/"
+    live = [x for t in json.loads(get(api + "sif-latest-nav"))["data"] for c in t["categories"] for g in c["groups"] for x in g["schemes"]]
+    live = [x for x in live if "regular" in x["Plan"].lower() and "growth" in x["Option"].lower()]
+    last = max(day(x["Date"]) for x in live)
+    def on(d):
+        for back in range(6):
+            t = json.loads(get(f"{api}sif-nav-history?query_type=all_for_date&from_date={d - dt.timedelta(days=back)}", timeout=40))
+            got = {n["SD_ID"]: float(n["hNAV_Amt"]) for f in t.get("data", []) for s in f["schemes"] for n in s["navs"] if n["hNAV_Amt"]}
+            if len(got) >= 8:
+                return got
+        return {}
+    past = [on(last - dt.timedelta(days=n)) for n in (30, 91, 182)] + [on(years_back(last, 1))]
+    rows = []
+    for x in live:
+        nav, k = float(x["NetAssetValue"]), x["Sd_Id"]
+        amc = next((a for b, a in BRANDS.items() if x["SIFName"].lower().startswith(b.lower())), x["SIFName"])
+        name = re.sub(r"\s*-?\s*Regular.*$", "", clean(x["NavName"]), flags=re.I)
+        base = next((b for b in (10, 100, 1000) if .5 < nav / b < 2.5), None)
+        rows.append([name, amc, clean(x["category"]).split(" - ")[-1].replace(" Long-Short Fund", ""), nav, *[round((nav / p[k] - 1) * 100, 2) if k in p else None for p in past], round((nav / base - 1) * 100, 2) if base else None])
+    S.update(date=last.isoformat(), rows=rows)
+    return f"ok, {len(M)} months, {len(rows)} strategies" + (f", {bad} months not read" if bad else "")
+
+SOURCES = (performance, sifs)
