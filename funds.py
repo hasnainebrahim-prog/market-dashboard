@@ -331,18 +331,21 @@ def launches():
     note = ""
     try:
         a, b = text("liveNfo"), text("upcomingNfo")
-        found = [(n, h, near(o), near(c)) for n, h, c, o in re.findall(r"Closed (?!\d)([^:]{5,80}?(?:Fund|Short)) ([A-Z][\w &]{2,30}?) Mutual Fund Closed (\d+ [A-Z][a-z]{2}) Opened (\d+ [A-Z][a-z]{2})", a)]
-        found += [(n, h, near(o), near(c)) for n, h, o, c in re.findall(r"(?:Opening soon|AMC site : [^:]{5,80}?(?:Fund|Short)) ([^:]{5,80}?(?:Fund|Short)) ([A-Z][\w &]{2,30}?) Mutual Fund Opens (\d+ [A-Z][a-z]{2}) In \d+ days?, closes (\d+ [A-Z][a-z]{2})", b)]
-        found += [(n, h, "", "") for n, h in re.findall(r"(?:dates awaited|AMC site : [^:]{5,80}?(?:Fund|Short)) ([^:]{5,80}?(?:Fund|Short)) ([A-Z][\w &]{2,30}?) Mutual Fund NFO dates pending", b)]
+        found = [(n, h, near(o), near(c)) for n, h, c, o in re.findall(r"Closed (?!\d)([^:]{5,80}?(?:Fund|Short(?! Fund))) ([A-Z][\w &]{2,30}?) Mutual Fund Closed (\d+ [A-Z][a-z]{2}) Opened (\d+ [A-Z][a-z]{2})", a)]
+        found += [(n, h, near(o), near(c)) for n, h, o, c in re.findall(r"(?:Opening soon|AMC site : [^:]{5,80}?(?:Fund|Short(?! Fund))) ([^:]{5,80}?(?:Fund|Short(?! Fund))) ([A-Z][\w &]{2,30}?) Mutual Fund Opens (\d+ [A-Z][a-z]{2}) In \d+ days?, closes (\d+ [A-Z][a-z]{2})", b)]
+        found += [(n, h, "", "") for n, h in re.findall(r"(?:Announced, dates awaited|dates awaited|AMC site : [^:]{5,80}?(?:Fund|Short(?! Fund))) ([^:]{5,80}?(?:Fund|Short(?! Fund))) ([A-Z][\w &]{2,30}?) Mutual Fund NFO dates pending", b)]
         o = a[a.find("Open for subscription"):a.find("Recently closed")]
-        found += [(n, h, near(x) if x else today.isoformat(), near(c)) for n, h, c, x in re.findall(r"([A-Z][^:]{5,80}?(?:Fund|Short)) ([A-Z][\w &]{2,30}?) Mutual Fund Closes (\d+ [A-Z][a-z]{2})(?:.{0,30}?Opened (\d+ [A-Z][a-z]{2}))?", o)]
+        found += [(n, h, near(x) if x else today.isoformat(), near(c)) for n, h, c, x in re.findall(r"([A-Z][^:]{5,80}?(?:Fund|Short(?! Fund))) ([A-Z][\w &]{2,30}?) Mutual Fund Closes (\d+ [A-Z][a-z]{2})(?:.{0,30}?Opened (\d+ [A-Z][a-z]{2}))?", o)]
         for n, h, op, cl in found:
             old = next((k for k in L if plain(k) == plain(n)), None)
             if old and (L[old]["src"] == "AMFI" or not op and L[old]["open"]):
                 continue
             L.pop(old, None)
             L[n] = dict(amc=house(h), open=op, close=cl, src="SIF360", url="https://www.sif360.com/sifTracker/" + ("upcomingNfo" if op > today.isoformat() or not op else "liveNfo"))
-        note = f", {len(found)} on SIF360"
+        F = S.setdefault("filed", {})
+        for h, d, n in re.findall(r"([A-Z][\w ]{2,24}?) Mutual Fund (\d\d [A-Z][a-z]{2}) (.{8,80}?(?:Fund|Short(?! Fund))) (?=Equity|Hybrid|Debt|Sector|Active)", text("sifFilings").split("before the NFO")[-1]):
+            F[n] = [near(d), house(re.sub(r"^.*(?:Short|Rotation|Allocator|Earlier filings [A-Z][a-z]+) ", "", h)), n]
+        note = f", {len(found)} offers and {len(F)} filings on SIF360"
     except Exception as e:
         note = f", SIF360 {e}"[:60]
     S["launchat"] = today.isoformat()

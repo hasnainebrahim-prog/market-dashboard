@@ -1,6 +1,8 @@
 """Arbitrage spreads: the gap between stock futures and share prices, worked out from NSE's end-of-day files.
-Arbitrage funds buy a share and sell its future, so this gap is what they can lock in. Older days are filled in over several runs."""
+Arbitrage funds buy a share and sell its future, so this gap is what they can lock in. Both prices are
+the average over the day: closing prices of the two markets are not set at the same moment, and their gap jumps about. Older days are filled in over several runs."""
 import csv, datetime as dt, io, json, os, time, urllib.error, zipfile
+from concurrent.futures import ThreadPoolExecutor
 from common import D, get, today
 from deep import NSE, num
 
@@ -19,19 +21,25 @@ def fetch(url):
 def one_day(d):
     """Spreads of one trading day, weighted by the value of open positions."""
     z = zipfile.ZipFile(io.BytesIO(fetch(f"{NSE}content/fo/BhavCopy_NSE_FO_0_0_0_{d:%Y%m%d}_F_0000.csv.zip")))
+    cash = {}
+    for r in csv.DictReader(io.StringIO(fetch(f"{NSE}products/content/sec_bhavdata_full_{d:%d%m%Y}.csv").decode("utf-8", "replace"))):
+        r = {k.strip(): (v or "").strip() for k, v in r.items() if k}
+        if r.get("SERIES") == "EQ":
+            cash[r["SYMBOL"]] = num(r["AVG_PRICE"])
     S = {}
     for r in csv.DictReader(io.TextIOWrapper(z.open(z.namelist()[0]), "utf-8")):
-        if r["FinInstrmTp"] == "STF":
-            fut, spot, oi = num(r["SttlmPric"]), num(r["UndrlygPric"]), num(r["OpnIntrst"])
-            if fut and spot and r["XpryDt"] > d.isoformat() or fut and spot and r["XpryDt"] == d.isoformat():
-                S.setdefault(r["TckrSymb"], {})[r["XpryDt"]] = (fut, spot, oi, oi * fut / 1e7)
+        spot = cash.get(r["TckrSymb"])
+        if r["FinInstrmTp"] == "STF" and spot:
+            settle, oi, lots, lot = (num(r[k]) or 0 for k in ("SttlmPric", "OpnIntrst", "TtlTradgVol", "NewBrdLotQty"))
+            fut = num(r["TtlTrfVal"]) / lots / lot if lots and lot else None  # the day's average price; none if it did not trade
+            S.setdefault(r["TckrSymb"], {})[r["XpryDt"]] = (fut, spot, oi, oi * settle / 1e7)
     exp = sorted({x for v in S.values() for x in v})
     if len(S) < 100 or len(exp) < 2:
         raise RuntimeError("futures file has a new shape")
     def gap(x, base):
         rows = []
         for s, v in S.items():
-            if x in v and (base is None or base in v) and v[x][2]:
+            if x in v and v[x][0] and v[x][2] and (base is None or base in v and v[base][0]):
                 under = v[x][1] if base is None else v[base][0]
                 g = (v[x][0] / under - 1) * 100
                 if abs(g) < 6:  # a wider gap is a split, a merger or a stale price
@@ -57,26 +65,32 @@ def spreads():
     H = json.load(open(HELD)) if os.path.exists(HELD) else {"days": {}, "shut": []}
     A = D.setdefault("arb", {})
     began, got, d, bad = time.monotonic(), 0, max(dt.date.fromisoformat(k) for k in D["ix"]), 0
-    last, count = d, 0
+    last, count, want = d, 0, []
     while count < DAYS and (last - d).days < DAYS * 2:
         k = d.isoformat()
         if d.weekday() < 5 and k not in H["shut"]:
-            if k not in H["days"]:
-                if time.monotonic() - began > BUDGET or bad > 3:
-                    break
-                try:
-                    H["days"][k], stocks = one_day(d)
-                    got += 1
-                    if d == last:
-                        A["stocks"] = stocks
-                except urllib.error.HTTPError as e:
-                    if e.code == 404:
-                        H["shut"].append(k)
-                        count -= 1
-                    else:
-                        bad += 1
             count += 1
+            if k not in H["days"]:
+                want.append(d)
         d -= dt.timedelta(days=1)
+    def attempt(d):
+        if time.monotonic() - began > BUDGET:
+            return d, None
+        try:
+            return d, one_day(d)
+        except urllib.error.HTTPError as e:
+            return d, e.code
+    with ThreadPoolExecutor(3) as pool:
+        for d, x in pool.map(attempt, want):
+            if x == 404 and (last - d).days > 1:
+                H["shut"].append(d.isoformat())
+            elif isinstance(x, int):
+                bad += 1
+            elif x:
+                got += 1
+                H["days"][d.isoformat()] = x[0]
+                if d == last:
+                    A["stocks"] = x[1]
     H["days"] = dict(sorted(H["days"].items())[-DAYS:])
     H["shut"] = [k for k in H["shut"] if k >= min(H["days"], default="0")]
     os.makedirs("state", exist_ok=True)

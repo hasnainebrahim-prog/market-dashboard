@@ -270,6 +270,8 @@ def health():
     R = json.load(open("state/ranks.json")) if os.path.exists("state/ranks.json") else {}
     daily("Fund rankings", R.get("date"), 6, "Automatic", "Worked out from AMFI’s NAV files")
     daily("SIF returns", D.get("sif", {}).get("date"), 6, "Automatic", "AMFI")
+    daily("SIF launch dates", D.get("sif", {}).get("launchat"), 4, "Automatic", "AMFI’s scheme documents, and SIF360")
+    daily("Arbitrage spreads", max(D.get("arb", {}).get("days", {}), default=None), 5, "Automatic", "Worked out from NSE’s daily files")
     daily("SEBI filings", max((f["d"] for f in D.get("filings", [])), default=None), 14, "Automatic")
     daily("RBI liquidity and auctions", max(D.get("liq", {}).get("days", {}), default=None), 5, "Automatic", "RBI press releases")
     daily("Scheme changes", max((n["d"] for n in D.get("notices", [])), default=None), 10, "Automatic", "Value Research, from the AMCs’ addenda")
