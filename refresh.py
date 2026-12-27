@@ -233,3 +233,12 @@ if __name__ == "__main__":
     lead()
     D["at"] = now.isoformat(timespec="seconds").replace("+00:00", "Z")
     json.dump(D, open(PATH, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    # A small file for the iPhone widget.
+    ist = (now + dt.timedelta(hours=5.5)).strftime("%Y-%m-%d %H:%M")
+    pick = ["Nifty 50", "Sensex", "S&P 500", "USD/INR", "Brent crude", "Gold", "Nasdaq", "Bank Nifty"]
+    W = dict(at=D["at"],
+             quotes=[{k: Q[n].get(k) for k in ("n", "g", "v", "d", "date", "dp", "unit", "live")} for n in pick],
+             yields=[dict(c=y["c"], v=y["v"]) for y in D["yields"] if y["n"] == "10Y"],
+             news=[{k: n[k] for k in ("h", "src", "url", "date")} for n in D["news"][:10]],
+             next=[{k: e[k] for k in ("d", "t", "k", "e")} for e in sorted(D["events"], key=lambda e: e["d"] + e["t"]) if f"{e['d']} {e['t'] or '23:59'}" >= ist and e["imp"] > 1][:12])
+    json.dump(W, open("site/widget.json", "w", encoding="utf-8"), ensure_ascii=False)
