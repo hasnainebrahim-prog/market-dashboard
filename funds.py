@@ -1,6 +1,6 @@
 """Scheme performance and specialised investment funds, both from AMFI's published NAVs.
 Rankings go to site/ranks.json, which the page loads only when it is needed. state/ keeps them and the month-end NAVs between runs."""
-import datetime as dt, json, os, re, shutil, statistics as st
+import csv, datetime as dt, io, json, os, re, shutil, statistics as st
 from concurrent.futures import ThreadPoolExecutor
 from common import D, get, today
 from deep import clean, every, house
@@ -26,14 +26,19 @@ KEEP = {"UTI", "SBI", "DSP", "LIC", "MF", "ITI", "PSU", "BNP", "HSBC", "PGIM", "
 
 def tidy(n):
     """Scheme names without old names in brackets, and not in capitals."""
-    n = re.sub(r"\s*\(\s*(erstwhile|formerly|earlier).*?\)", "", clean(n), flags=re.I)
+    n = re.sub(r"\s*\(\s*(erstwhile|formerly|earlier|[^)]*segregated).*?\)", "", clean(n), flags=re.I)
     if n.count("Fund") == 0 and sum(ch.isupper() for ch in n) > len(n) * .5:
         return " ".join(w if w in KEEP else w.lower() if w in ("OF", "AND") else w.capitalize() for w in n.split())
     return re.sub(r"^(BANDHAN|AXIS|TRUSTMF|BARODA)\b", lambda m: m[1].capitalize(), n)
 
+def plan_names():
+    """Scheme code to full NAV name, such as "X Midcap Fund-Regular Plan-Growth Option". AMFI's NAV file leaves the plan and option blank for some houses."""
+    rows = csv.reader(io.StringIO(get("https://portal.amfiindia.com/DownloadSchemeData_Po.aspx?mf=0", timeout=60).decode("utf-8", "replace")))
+    return {r[1].strip(): r[5] for r in rows if len(r) > 8}
+
 def universe():
     """Regular plan, growth option: what a distributor's client holds, after costs."""
-    cat, amc, out = None, "", {}
+    cat, amc, out, full = None, "", {}, None
     for line in get("https://portal.amfiindia.com/spages/NAVAll.txt", timeout=60).decode("utf-8", "replace").splitlines():
         p = [x.strip() for x in line.split(";")]
         if len(p) == 1 and p[0]:
@@ -41,14 +46,19 @@ def universe():
                 cat = category(p[0])
             else:
                 amc = p[0].replace(" Mutual Fund", "")
-        elif cat and len(p) == 8 and "regular" in p[4].lower() and "growth" in p[5].lower() and "direct" not in (p[3] + p[5]).lower() and "segregated" not in p[3].lower():
+        elif cat and len(p) == 8:
             try:
                 nav, d = float(p[6]), day(p[7])
             except ValueError:
                 continue
-            if nav > 0 and d >= today - dt.timedelta(days=7):
-                name = tidy(p[3])
-                out[p[0]] = dict(n=name, amc=amc, g=cat[0], c=cat[1], nav=nav, d=d)
+            if nav <= 0 or d < today - dt.timedelta(days=7):
+                continue
+            plan, option = p[4].lower(), p[5].lower()
+            if not plan or not option:
+                full = full or plan_names()
+                plan = option = re.sub(re.escape(p[3].lower()), "", full.get(p[0], "").lower(), count=1)
+            if ("growth" in option or "cumulative" in option) and not re.search(r"direct|institutional|segregated|idcw|dividend|bonus|unclaimed", p[3].lower() * ("direct" in p[3].lower()) + plan + option) and ("regular" in plan or not p[4]):
+                out[p[0]] = dict(n=tidy(p[3]), amc=amc, g=cat[0], c=cat[1], nav=nav, d=d)
     if len(out) < 800:
         raise RuntimeError(f"only {len(out)} schemes in AMFI's NAV file")
     return out
