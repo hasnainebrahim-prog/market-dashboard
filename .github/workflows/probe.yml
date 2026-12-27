@@ -3,16 +3,8 @@ on: {push: {branches: [probe]}}
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with: {path: state, key: "probe-${{ github.run_id }}", restore-keys: probe-}
       - run: |
-          pip -q install xlrd==2.0.1
-          echo "cHJpbnQoIkBAc2tpcCIpCg==" | base64 -d > /tmp/x.py
-          python3 /tmp/x.py
-          if [ -f state/data.json ]; then cp state/data.json site/data.json; fi
-          time python3 refresh.py
-          cp site/data.json state/data.json
-          for f in data ranks; do echo; echo "@@B64$f"; gzip -9c site/$f.json | base64 -w 4000; echo "@@END"; done
+          echo "aW1wb3J0IHVybGxpYi5yZXF1ZXN0LHVybGxpYi5wYXJzZSxyZSxodHRwLmNvb2tpZWphcgpVQT17IlVzZXItQWdlbnQiOiJtYXJrZXQtZGFzaGJvYXJkLzEuMCAocGVyc29uYWwgZmVlZCByZWFkZXIpIn0Kb3A9dXJsbGliLnJlcXVlc3QuYnVpbGRfb3BlbmVyKHVybGxpYi5yZXF1ZXN0LkhUVFBDb29raWVQcm9jZXNzb3IoaHR0cC5jb29raWVqYXIuQ29va2llSmFyKCkpKQpkZWYgZyh1LGRhdGE9Tm9uZSx0PTQwKToKICAgIHRyeToKICAgICAgICByPW9wLm9wZW4odXJsbGliLnJlcXVlc3QuUmVxdWVzdCh1LGhlYWRlcnM9VUEsZGF0YT1kYXRhKSx0aW1lb3V0PXQpO2I9ci5yZWFkKCk7cHJpbnQoJ0BAT0snLHIuc3RhdHVzLGxlbihiKSxyLmhlYWRlcnMuZ2V0KCdjb250ZW50LXR5cGUnKSx1WzoxNTBdKTtyZXR1cm4gYi5kZWNvZGUoJ3V0Zi04JywncmVwbGFjZScpCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6IHByaW50KCdAQE5PJyxzdHIoZSlbOjgwXSx1WzoxNTBdKTtyZXR1cm4gJycKZGVmIHR4dCh0KTogcmV0dXJuIHJlLnN1YihyJ1xzKycsJyAnLHJlLnN1YihyJzxbXj5dKz4nLCcgJyxyZS5zdWIocic8KHNjcmlwdHxzdHlsZSkuKj88L1wxPicsJyAnLHQsZmxhZ3M9cmUuUykpKQp0PWcoJ2h0dHBzOi8vd3d3LnNlYmkuZ292LmluL3N0YXRpc3RpY3MvYXNzZXRzLW1hbmFnZWQuaHRtbCcpOyBwcmludCgnQEBiJyx0eHQodClbOjM1MDBdKQpmb3IgYSBpbiByZS5maW5kYWxsKHInPGFbXj5dK2hyZWY9IihbXiJdKykiW14+XSo+KC4qPyk8L2E+Jyx0LHJlLlMpOgogICAgaWYgcmUuc2VhcmNoKCdwb3J0Zm9saW98cG1zfG1vbnRofGFzc2V0JyxhWzBdK2FbMV0scmUuSSk6IHByaW50KCdAQGwnLGFbMF1bOjIwMF0sdHh0KGFbMV0pWzo4MF0pCmZvciBmIGluIHJlLmZpbmRhbGwocic8Zm9ybS4qPzwvZm9ybT58PHNlbGVjdC4qPzwvc2VsZWN0PicsdCxyZS5TKVs6NF06IHByaW50KCdAQGYnLHJlLnN1YihyJ1xzKycsJyAnLGYpWzoxNTAwXSkKcHJpbnQoJ0BAcycscmUuZmluZGFsbChyJyg/OnVybHxhY3Rpb258aHJlZilccypbOj1dXHMqWyJcJ11bXiJcJ10rXC5kb1teIlwnXSonLHQpWzoxMF0pCnByaW50KCdAQHInLGcoJ2h0dHBzOi8vd3d3LmFwbWlpbmRpYS5vcmcvcm9ib3RzLnR4dCcpWzo2MDBdLnJlcGxhY2UoJ1xuJywnIHwgJykpCnByaW50KCdAQHIyJyxnKCdodHRwczovL3d3dy5zZWJpLmdvdi5pbi9yb2JvdHMudHh0JylbOjYwMF0ucmVwbGFjZSgnXG4nLCcgfCAnKSkKdD1nKCdodHRwczovL3d3dy5hcG1paW5kaWEub3JnL2FwbWkvd2VsY29tZWlhcGVyZm9ybWFuY2UuaHRtP2FjdGlvbj1QTVNtZW51Jyk7IHByaW50KCdAQGInLHR4dCh0KVs6MTUwMF0pCmZvciBmIGluIHJlLmZpbmRhbGwocic8Zm9ybS4qPz58PHNlbGVjdC4qPzwvc2VsZWN0Pnw8aW5wdXRbXj5dKj4nLHQscmUuUylbOjIwXTogcHJpbnQoJ0BAZicscmUuc3ViKHInXHMrJywnICcsZilbOjEyMDBdKQpmb3IgbSBpbiBzZXQocmUuZmluZGFsbChyJ1tcdy8uOl0qXC5odG1cP2FjdGlvbj1bXHcmPV0qfFtcdy9dK1wuanMnLHQpKTogcHJpbnQoJ0BAdScsbSkKZm9yIG0gaW4gcmUuZmluZGl0ZXIocidcJFwuKD86YWpheHxwb3N0fGdldClcKHxcLnN1Ym1pdFwoJyx0KTogcHJpbnQoJ0BAaicscmUuc3ViKHInXHMrJywnICcsdFttYXgoMCxtLnN0YXJ0KCktMzAwKTptLmVuZCgpKzUwMF0pKQo=" | base64 -d > x.py
+          python3 x.py

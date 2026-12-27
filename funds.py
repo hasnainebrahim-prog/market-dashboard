@@ -132,7 +132,7 @@ def performance():
 KNOWN = lambda: {r[0] for r in D.get("amcs", {}).get("rows", [])}
 
 # ---- Specialised investment funds (SIFs) ----
-BRANDS = {"Altiva": "Edelweiss", "iSIF": "ICICI Prudential", "Magnum": "SBI", "qsif": "quant", "Infinity": "Kotak Mahindra", "RedHex": "HSBC", "Titanium": "Tata", "Apex": "Aditya Birla Sun Life",
+BRANDS = {"H-SIF": "HDFC", "Altiva": "Edelweiss", "iSIF": "ICICI Prudential", "Magnum": "SBI", "qsif": "quant", "Infinity": "Kotak Mahindra", "RedHex": "HSBC", "Titanium": "Tata", "Apex": "Aditya Birla Sun Life",
           "Dyna": "360 ONE", "Summit": "Invesco", "Prism": "Jio BlackRock", "Platinum": "Mirae Asset", "Arudha": "Bandhan", "Select": "Sundaram", "Sapphire": "Franklin Templeton",
           "Diviniti": "ITI", "MSIF": "Mahindra Manulife", "Arthaya": "Union", "WSIF": "The Wealth Company", "Eminence": "AlphaGrep"}
 
@@ -158,7 +158,11 @@ def sif_month(y, m):
     for r in range(n.nrows):  # the first few reports list new strategies without amounts for each
         v = n.row_values(r)
         if len(v) == 4 and isinstance(v[3], float) and v[1] and v[2] == 1:
-            new.append([clean(v[1]), clean(v[0]).replace(" Long-Short Fund", ""), round(v[3])])
+            name, said = re.match(r"([^(]+)(.*)", clean(v[1])).groups()
+            amc = next((a for b, a in BRANDS.items() if b.lower() in name.lower()), "")
+            if said and amc.split()[0].lower() not in said.lower():
+                continue  # AMFI printed another house beside this name, so the amount may not be its own
+            new.append([name.strip(), clean(v[0]).replace(" Long-Short Fund", ""), round(v[3])])
     return dict(aum=round(total[5]), net=round(total[4], 1), folios=int(total[1]), n=int(total[0]), cats=cats, new=new)
 
 @every(6)
@@ -189,9 +193,11 @@ def sifs():
     for x in live:
         nav, k = float(x["NetAssetValue"]), x["Sd_Id"]
         amc = next((a for b, a in BRANDS.items() if x["SIFName"].lower().startswith(b.lower())), x["SIFName"])
-        name = re.sub(r"\s*-?\s*Regular.*$", "", clean(x["NavName"]), flags=re.I)
+        name = re.sub(r"\s*-?\s*(Regular|Growth).*$", "", clean(x["NavName"]), flags=re.I)
+        if name.isupper():
+            name = " ".join(w if w.endswith("SIF") else "Ex-Top" if w == "EX-TOP" else w.title() for w in name.split())
         base = next((b for b in (10, 100, 1000) if .5 < nav / b < 2.5), None)
-        rows.append([name, amc, clean(x["category"]).split(" - ")[-1].replace(" Long-Short Fund", ""), nav, *[round((nav / p[k] - 1) * 100, 2) if k in p else None for p in past], round((nav / base - 1) * 100, 2) if base else None])
+        rows.append([name, amc, clean(x["category"]).split(" - ")[-1].replace(" Fund", ""), nav, *[round((nav / p[k] - 1) * 100, 2) if k in p else None for p in past], round((nav / base - 1) * 100, 2) if base else None])
     S.update(date=last.isoformat(), rows=rows)
     return f"ok, {len(M)} months, {len(rows)} strategies" + (f", {bad} months not read" if bad else "")
 
