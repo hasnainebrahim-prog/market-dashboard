@@ -62,7 +62,7 @@ def universe():
             name = tidy(p[3])
             at.setdefault(name.lower(), (name, cat))
             long = full.get(p[0], "").lower()
-            rest = long.replace(re.sub(r"\s*\(.*?\)", "", p[3]).strip().lower(), " ", 1)  # a scheme's own name may hold words such as Dividend Yield
+            rest = long.replace(re.sub(r"\s*\(.*?\)", "", p[3]).strip().lower(), " ", 1).replace("dividend yield", " ")  # a scheme's own name may hold words such as Dividend Yield
             plan, option = p[4].lower() or rest, p[5].lower() or rest
             if re.search(OTHER, f"{plan} {option} {rest}") or not re.search("growth|cumulative", option):
                 continue
@@ -78,7 +78,7 @@ def universe():
             out[code] = dict(n=name, amc=amc, g=cat[0], c=cat[1], nav=nav, d=d)
     names = {u["c"] for u in out.values() if u["g"] == "Debt"}
     for u in out.values():  # a debt fund's name must hold its category, so a misfiled one shows
-        if u["g"] == "Debt":
+        if u["g"] == "Debt" and not u["c"].startswith("10-year"):
             said = [c for c in names if u["n"].lower().endswith(f" {c} fund".lower())]
             u["c"] = max(said, key=len) if said else u["c"]
     if len(out) < 900:
