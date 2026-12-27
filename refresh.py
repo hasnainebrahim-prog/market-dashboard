@@ -75,7 +75,7 @@ def treasury():
     for y in (now.year, now.year - 1):  # early January needs last year's file for the change
         if len(rows) < 2:
             rows += csv.DictReader(io.StringIO(get(f"{base}daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv").decode()))
-    new = [dict(n=n, v=float(rows[0][c]), bp=round((float(rows[0][c]) - float(rows[1][c])) * 100, 1), c="US", src="US Treasury", url=base + "TextView?type=daily_treasury_yield_curve")
+    new = [dict(n=n, v=float(rows[0][c]), bp=round((float(rows[0][c]) - float(rows[1][c])) * 100, 1), c="US", date=dt.datetime.strptime(rows[0]["Date"], "%m/%d/%Y").strftime("%-d %b"), src="US Treasury", url=base + "TextView?type=daily_treasury_yield_curve")
            for n, c in [("3M", "3 Mo"), ("2Y", "2 Yr"), ("5Y", "5 Yr"), ("10Y", "10 Yr"), ("30Y", "30 Yr")]]
     D["yields"] = [y for y in D["yields"] if y["c"] != "US"] + new
 
@@ -232,13 +232,16 @@ if __name__ == "__main__":
         sys.exit("every source failed; data.json left as it was")
     lead()
     D["at"] = now.isoformat(timespec="seconds").replace("+00:00", "Z")
+    for y in D["yields"]:
+        if y["c"] == "India":
+            y.setdefault("date", "24 Dec")  # typed in by hand: no free source has been found
     json.dump(D, open(PATH, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    # A small file for the iPhone widget.
+    # A small file for the iPhone widget. Its rows hold about 85 letters, so longer headlines stay on the page.
     ist = (now + dt.timedelta(hours=5.5)).strftime("%Y-%m-%d %H:%M")
     pick = ["Nifty 50", "Sensex", "S&P 500", "USD/INR", "Brent crude", "Gold", "Nasdaq", "Bank Nifty"]
     W = dict(at=D["at"],
              quotes=[{k: Q[n].get(k) for k in ("n", "g", "v", "d", "date", "dp", "unit", "live")} for n in pick],
-             yields=[dict(c=y["c"], v=y["v"]) for y in D["yields"] if y["n"] == "10Y"],
-             news=[{k: n[k] for k in ("h", "src", "url", "date")} for n in D["news"][:10]],
+             yields=[dict(c=y["c"], v=y["v"], date=y.get("date", ""), url=y["url"]) for y in D["yields"] if y["n"] == "10Y"],
+             news=[{k: n[k] for k in ("h", "src", "url", "date")} for n in D["news"] if len(n["h"]) <= 85][:10],
              next=[{k: e[k] for k in ("d", "t", "k", "e")} for e in sorted(D["events"], key=lambda e: e["d"] + e["t"]) if f"{e['d']} {e['t'] or '23:59'}" >= ist and e["imp"] > 1][:12])
     json.dump(W, open("site/widget.json", "w", encoding="utf-8"), ensure_ascii=False)

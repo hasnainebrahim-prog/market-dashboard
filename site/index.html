@@ -50,7 +50,7 @@ footer{padding:14px;color:var(--mut);font-size:13px;border-top:1px solid var(--l
 <section class="v-markets"><h2>Foreign and domestic flows, ₹ crore</h2><svg id="fl" height="150" role="img"></svg><div class="key"><span><i style="background:var(--in)"></i>Foreign</span><span><i style="background:var(--acc)"></i>Domestic</span></div></section>
 <section class="v-markets"><h2>Mutual fund industry</h2><div id="mf"></div><a class="src" href="https://claude.ai/artifact/2PRKKzej3Fv6tRRsbkT9Yi">Open your MF and PMS dashboard</a></section></div>
 <div class="col"><section class="v-calendar"><h2>Coming up, India time</h2><div id="cal"></div></section>
-<section class="v-rates"><h2>Policy rates</h2><div id="pol"></div><h2 style="margin-top:22px">Government bond yields</h2><div id="yc"></div></section></div>
+<section class="v-rates"><h2>Policy rates</h2><div id="pol"></div><h2 style="margin-top:22px">Government bond yields</h2><div id="yc"></div><p id="yd" class="s"></p></section></div>
 </main><footer id="ft"></footer>
 <script>{
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},add=(p,...k)=>{p.append(...k);return p};
@@ -79,6 +79,6 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{location.hash=
 const ro=new ResizeObserver(draw);ro.observe(document.body);
 async function load(){try{const r=await fetch('data.json?'+Math.floor(Date.now()/3e5));if(!r.ok)throw 0;D=await r.json();const at='Updated '+new Date(D.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';$('asof').textContent=$('asof2').textContent=at;$('lead').textContent=D.lead||'';$('leadat').textContent=D.leadAt?'Summary written '+day(D.leadAt):'';
 const T=['Nifty 50','Sensex','S&P 500','USD/INR','Brent crude','Gold','Bitcoin'];$('tape').replaceChildren(...T.map(n=>D.quotes.find(q=>q.n==n)).filter(Boolean).map(q=>{const a=link(q.live,q.n);add(a,el('b','',price(q)),el('span',cl(q.d),pc(q.d)));return a}));
-$('ft').textContent='Sources: '+[...new Set([...D.quotes,...D.yields].map(q=>q.src))].join(', ')+'. Policy rates and event dates come from central banks, BLS, MOSPI and published calendars. Not investment advice.';show()}catch(e){if(!D)$('lead').textContent='The data did not load. Pull down or reload to try again.'}}
+$('yd').textContent=C.map(c=>[c,D.yields.find(y=>y.c==c&&y.date)]).filter(x=>x[1]).map(([c,y])=>c+' as of '+y.date).join(', ');$('ft').textContent='Sources: '+[...new Set([...D.quotes,...D.yields].map(q=>q.src))].join(', ')+'. Policy rates and event dates come from central banks, BLS, MOSPI and published calendars. Not investment advice.';show()}catch(e){if(!D)$('lead').textContent='The data did not load. Pull down or reload to try again.'}}
 view();load();setInterval(load,3e5);
 }</script></body></html>
