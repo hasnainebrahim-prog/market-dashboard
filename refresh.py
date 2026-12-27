@@ -1,6 +1,6 @@
 """Refresh site/data.json from free public sources. Standard library only, no keys.
 Each source is independent: if one fails, its last good values (and their dates) stay."""
-import csv, datetime as dt, email.utils, html, io, json, re, sys, urllib.request, xml.etree.ElementTree as ET
+import csv, datetime as dt, email.utils, html, io, json, re, sys, urllib.error, urllib.request, xml.etree.ElementTree as ET
 
 PATH = "site/data.json"
 UA = {"User-Agent": "market-dashboard/1.0 (personal feed reader)"}
@@ -9,8 +9,8 @@ D = json.load(open(PATH, encoding="utf-8"))
 Q = {q["n"]: q for q in D["quotes"]}
 status = {}
 
-def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=25) as r:
+def get(url, headers=UA):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as r:
         return r.read()
 
 def nice(d):
@@ -22,9 +22,10 @@ def put(name, series, src, url):
         return
     d, v = series[-1]
     prev = series[-2][1] if len(series) > 1 else None
-    week = next((x for t, x in reversed(series) if (d - t).days >= 7), None)
+    monday = d - dt.timedelta(days=d.weekday())
+    week = next((x for t, x in reversed(series) if t < monday), None)  # change since last week's close
     pct = lambda a: round((v / a - 1) * 100, 2) if a else None
-    Q[name].update(v=v, d=pct(prev), w=pct(week), date=nice(d), iso=d.isoformat(), src=src, url=url)
+    Q[name].update(v=round(v, 4), d=pct(prev), w=pct(week), date=nice(d), iso=d.isoformat(), src=src, url=url)
 
 def newer(name, d):
     return d.isoformat() >= Q.get(name, {}).get("iso", D.get("seed", "2026-12-24"))
@@ -40,42 +41,63 @@ def fx():
 
 def fred():
     start = (now - dt.timedelta(days=30)).date()
-    ids = {"SP500": "S&P 500", "DJIA": "Dow Jones", "NASDAQCOM": "Nasdaq", "VIXCLS": "VIX", "NIKKEI225": "Nikkei 225",
-           "DCOILBRENTEU": "Brent crude", "DCOILWTICO": "WTI crude", "DGS3MO": "3M", "DGS2": "2Y", "DGS5": "5Y", "DGS10": "10Y", "DGS30": "30Y"}
-    done = 0
-    for sid, name in ids.items():
-        try:
-            rows = list(csv.reader(io.StringIO(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={start}").decode())))[1:]
-            s = [(dt.date.fromisoformat(a), float(b)) for a, b in rows if b not in (".", "")]
-            url = f"https://fred.stlouisfed.org/series/{sid}"
-            if sid.startswith("DGS"):
-                D["yields"] = [y for y in D["yields"] if not (y["c"] == "US" and y["n"] == name)] + [
-                    dict(n=name, v=s[-1][1], bp=round((s[-1][1] - s[-2][1]) * 100, 1), c="US", src="FRED", url=url)]
-            elif newer(name, s[-1][0]):
-                put(name, s, "FRED", url)
-            done += 1
-        except Exception as e:
-            print("  fred", sid, e)
-    if not done:
-        raise RuntimeError("no series")
+    ids = {"SP500": "S&P 500", "DJIA": "Dow Jones", "NASDAQCOM": "Nasdaq", "VIXCLS": "VIX", "NIKKEI225": "Nikkei 225", "DCOILBRENTEU": "Brent crude", "DCOILWTICO": "WTI crude"}
+    # FRED stalls on a custom User-Agent, so this one call uses Python's own.
+    rows = csv.DictReader(io.StringIO(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={','.join(ids)}&cosd={start}", {}).decode()))
+    data = {k: [] for k in ids}
+    for r in rows:
+        d = dt.date.fromisoformat(r["observation_date"])
+        if d >= start:
+            for k in ids:
+                if r.get(k) not in (None, "", "."):
+                    data[k].append((d, float(r[k])))
+    for k, name in ids.items():
+        if data[k] and newer(name, data[k][-1][0]):
+            put(name, data[k], "FRED", f"https://fred.stlouisfed.org/series/{k}")
+
+def cboe():
+    for sym, name in [("SPX", "S&P 500"), ("VIX", "VIX")]:
+        url = f"https://cdn.cboe.com/api/global/us_indices/daily_prices/{sym}_History.csv"
+        rows = [r.split(",") for r in get(url).decode().strip().splitlines()[-15:]]
+        s = [(dt.datetime.strptime(r[0], "%m/%d/%Y").date(), float(r[-1])) for r in rows]
+        if newer(name, s[-1][0]):
+            put(name, s, "Cboe", "https://www.cboe.com/us/indices/")
+
+def treasury():
+    base = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+    rows = []
+    for y in (now.year, now.year - 1):  # early January needs last year's file for the change
+        if len(rows) < 2:
+            rows += csv.DictReader(io.StringIO(get(f"{base}daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv").decode()))
+    new = [dict(n=n, v=float(rows[0][c]), bp=round((float(rows[0][c]) - float(rows[1][c])) * 100, 1), c="US", src="US Treasury", url=base + "TextView?type=daily_treasury_yield_curve")
+           for n, c in [("3M", "3 Mo"), ("2Y", "2 Yr"), ("5Y", "5 Yr"), ("10Y", "10 Yr"), ("30Y", "30 Yr")]]
+    D["yields"] = [y for y in D["yields"] if y["c"] != "US"] + new
+
+def flows():
+    r = {x["category"][:3]: x for x in json.loads(get("https://www.nseindia.com/api/fiidiiTradeReact"))}
+    d = nice(dt.datetime.strptime(r["DII"]["date"], "%d-%b-%Y"))
+    D["flows"] = ([f for f in D["flows"] if f[0] != d] + [[d, float(r["FII"]["netValue"]), float(r["DII"]["netValue"])]])[-5:]
 
 def nse():
     names = {"Nifty 50": "Nifty 50", "Nifty Bank": "Bank Nifty", "NIFTY Midcap 150": "Midcap 150", "NIFTY Smallcap 250": "Smallcap 250", "India VIX": "India VIX"}
     names = {k.lower(): v for k, v in names.items()}
-    day, err = (now + dt.timedelta(hours=5.5)).date(), None
-    for back in range(6):
-        d = day - dt.timedelta(days=back)
-        try:
-            text = get(f"https://nsearchives.nseindia.com/content/indices/ind_close_all_{d:%d%m%Y}.csv").decode("utf-8-sig")
-        except Exception as e:
-            err = e
-            continue
-        for r in csv.DictReader(io.StringIO(text)):
-            n = names.get(r["Index Name"].strip().lower())
-            if n and newer(n, d):
-                Q[n].update(v=float(r["Closing Index Value"]), d=float(r["Change(%)"]), w=None, date=nice(d), iso=d.isoformat(), src="NSE", url="https://www.nseindia.com/all-reports")
-        return
-    raise err
+    def closes(day, tries):
+        err = None
+        for back in range(tries):
+            d = day - dt.timedelta(days=back)
+            try:
+                text = get(f"https://nsearchives.nseindia.com/content/indices/ind_close_all_{d:%d%m%Y}.csv").decode("utf-8-sig")
+            except urllib.error.HTTPError as e:  # no file on a holiday
+                err = e
+                continue
+            return d, {names[r["Index Name"].strip().lower()]: r for r in csv.DictReader(io.StringIO(text)) if r["Index Name"].strip().lower() in names}
+        raise err
+    d, last = closes((now + dt.timedelta(hours=5.5)).date(), 7)
+    _, prev = closes(d - dt.timedelta(days=d.weekday() + 3), 5)
+    for n, r in last.items():
+        if newer(n, d):
+            v, p = float(r["Closing Index Value"]), prev.get(n)
+            Q[n].update(v=v, d=float(r["Change(%)"]), w=round((v / float(p["Closing Index Value"]) - 1) * 100, 2) if p else None, date=nice(d), iso=d.isoformat(), src="NSE", url="https://www.nseindia.com/all-reports")
 
 def metals():
     for sym, name in [("XAU", "Gold"), ("XAG", "Silver"), ("BTC", "Bitcoin")]:
@@ -90,6 +112,7 @@ FEEDS = [("RBI", "https://www.rbi.org.in/pressreleases_rss.xml", "Rates & bonds"
          ("Federal Reserve", "https://www.federalreserve.gov/feeds/press_monetary.xml", "Rates & bonds"),
          ("ECB", "https://www.ecb.europa.eu/rss/press.html", "Rates & bonds"),
          ("SEBI", "https://www.sebi.gov.in/sebirss.xml", "Mutual funds"),
+         ("Economic Times", "https://economictimes.indiatimes.com/mf/rssfeeds/359241701.cms", "Mutual funds"),
          ("Economic Times", "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms", "India"),
          ("Economic Times", "https://economictimes.indiatimes.com/news/economy/rssfeeds/1373380680.cms", "India"),
          ("Mint", "https://www.livemint.com/rss/markets", "India"),
@@ -100,12 +123,12 @@ FEEDS = [("RBI", "https://www.rbi.org.in/pressreleases_rss.xml", "Rates & bonds"
          ("New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml", "US & global"),
          ("Guardian", "https://www.theguardian.com/business/economics/rss", "US & global"),
          ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "World")]
-RATES = r"repo rate|rate (hike|cut|rise|decision|hold)|interest rates?|\bmpc\b|\bfomc\b|federal reserve|\bfed\b|\becb\b|bank of (japan|england)|monetary policy|bond|yield|treasur(y|ies)|g-sec|gilt|inflation|\bcpi\b|\bwpi\b|liquidity"
-FUNDS = r"mutual fund|\bsip\b|\bamfi\b|\bnfo\b|\bamc\b|fund house|asset management"
-COMM = r"crude|\boil\b|brent|opec|\bgold\b|silver|copper|rupee|dollar index|forex|bitcoin|natural gas"
-BIG = r"\brbi\b.*(rate|repo|policy|liquidity)|\bmpc\b|\bfomc\b|fed (raises|cuts|holds|minutes|hikes)|rate (hike|cut|decision)|sensex|nifty|\bgdp\b|\bcpi\b|inflation|tariff|sanction|ceasefire|opec|budget|crash|plunge|surge|record (high|low)|\bfiis?\b|\bsebi\b"
-MKT = r"oil|trade|econom|tariff|sanction|market|war|attack|ceasefire|election|china|opec|bank|energy|export"
-JUNK = r"horoscope|stocks? to (buy|watch)|share price (target|today|live)|target price|multibagger|buy or sell|live updates|photos?:|quiz|recipe|cricket|football|celebrit|auction of|money market operations|penalty on|week ahead for your|personal finance|how to"
+RATES = r"repo rate|rate (hike|cut|rise|decision|hold)|interest rates?|\bmpc\b|\bfomc\b|federal reserve|\bfed\b|\becb\b|\bboj\b|bank of (japan|england)|monetary policy|\bbonds?\b|bond yields?|treasury yields?|treasuries|g-secs?|\bgilts?\b|inflation|\bcpi\b|\bwpi\b|\bpce\b|banking (system )?liquidity|\brbi\b"
+FUNDS = r"mutual funds?|\bsips?\b|\bamfi\b|\bnfos?\b|\bamcs?\b|fund house|equity funds?|debt funds?|\betfs?\b"
+COMM = r"crude|\boil\b|brent|opec|gold (price|demand|import|reserve|rebound|rise|fall|steady)|\bgold\b.*(ounce|\$)|silver price|copper|\brupee\b|dollar index|forex|bitcoin|natural gas|hormuz"
+BIG = r"\brbi\b.*(rate|repo|policy|liquidity|bulletin)|\bmpc\b|\bfomc\b|\bfed\b|rate (hike|cut|decision)|sensex|nifty (ends|falls|rises|drops|jumps|slips|closes)|\bgdp\b|\bcpi\b|inflation|tariffs?|sanctions?|ceasefire|hormuz|\bopec\b|trade (deal|truce|pact)|\bfta\b|\bfpis?\b|\bfiis?\b|union budget|forex reserves|wall street|s&p 500|bond yields?|fiscal deficit"
+MKT = r"\b(oil|trade|econom\w*|tariffs?|sanctions?|markets?|ceasefire|china|opec|banks?|energy|exports?|hormuz|inflation|jobs|stocks|chips?|fed|recession|debt|tankers?)\b"
+JUNK = r"horoscope|stocks? (to|for)\b|penny stocks?|share price|target price|price target|multibagger|buy or sell|prediction|live updates|photos?:|quiz|recipe|cricket|football|pickleball|auction|money market operations|penalty|personal finance|how to|dividend|gold rate|recruitment|do you own|experts? (say|see|pick|forecast|decode)|could outperform|check |top \d+|\d+ (stocks|shares|others|things)|best |worst |vs\.? |statistical supplement|reserve money|scheme for|gmp|draft papers|opinion|what it means for you|in the matter of|appeal no|order in respect|recovery"
 clean = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(s or "")))).strip()
 words = lambda s: {w for w in re.findall(r"[a-z0-9]{3,}", s.lower())} - {"the", "and", "for", "with", "from", "after", "says", "that", "amid", "over"}
 
@@ -123,14 +146,17 @@ def parse(xml, src, tag):
             try:
                 t = dt.datetime.fromisoformat(when.strip().replace("Z", "+00:00"))
             except Exception:
-                continue
+                try:  # SEBI writes "24 Dec, 2026 +0530"
+                    t = dt.datetime.strptime(when.strip(), "%d %b, %Y %z")
+                except ValueError:
+                    continue
         t = t.replace(tzinfo=t.tzinfo or dt.timezone(dt.timedelta(hours=5.5)))
         if not h or not u.startswith("https://") or t > now + dt.timedelta(hours=1):
             continue
         b = clean(f.get("description") or f.get("summary"))
         b = b if len(b) <= 320 else b[:320].rsplit(" ", 1)[0] + "…"
         low = h.lower()
-        if re.search(JUNK, low) or (tag == "World" and not re.search(MKT, low)):
+        if re.search(JUNK, low) or (tag in ("World", "US & global") and src != "CNBC" and not re.search(MKT, low)):
             continue
         g = "Mutual funds" if re.search(FUNDS, low) else "Rates & bonds" if re.search(RATES, low) else "Commodities & FX" if re.search(COMM, low) else "US & global" if tag == "World" else tag
         if tag == "Mutual funds" and g == tag and not re.search(FUNDS, low):
@@ -147,7 +173,7 @@ def news():
             status[f"{src} {tag}"] = len(got)
         except Exception as e:
             status[f"{src} {tag}"] = str(e)[:80]
-    items = [i for i in items if (now - i["t"]).days < (7 if i["tag"] in ("Rates & bonds", "Mutual funds") else 3)]
+    items = [i for i in items if (now - i["t"]).days < {"Mutual funds": 14, "Rates & bonds": 7, "US & global": 5}.get(i["tag"], 3)]
     if len(items) < 8:
         raise RuntimeError("too few stories")
     for i in items:
@@ -156,21 +182,38 @@ def news():
         i["echo"] = sum(1 for j in items if j["src"] != i["src"] and len(w & words(j["h"])) >= 4)
         official = i["src"] in ("RBI", "Federal Reserve", "ECB", "SEBI")
         age = (now - i["t"]).total_seconds() / 3600
-        i["score"] = 3 * bool(re.search(BIG, i["h"].lower())) + min(i["echo"], 3) + 1.5 * official + (i["tag"] in ("India", "Rates & bonds")) - age / 18
+        i["score"] = 3 * bool(re.search(BIG, i["h"].lower())) + min(i["echo"], 3) + 1.5 * official - age / 24
     for i in sorted(items, key=lambda x: -x["score"]):
         if i["url"] in seen or count.get(i["tag"], 0) >= 12 or any(len(i["w"] & k["w"]) >= max(3, .5 * min(len(i["w"]), len(k["w"]))) for k in keep):
             continue
         seen.add(i["url"])
         count[i["tag"]] = count.get(i["tag"], 0) + 1
         keep.append(i)
-    D["news"] = [dict(imp=3 if n < 4 else 2 if n < 12 else 1, tag=i["tag"], date=i["t"].astimezone(dt.timezone(dt.timedelta(hours=5.5))).isoformat(timespec="minutes"),
-                      h=i["h"], b=i["b"], why="", src=i["src"], url=i["url"]) for n, i in enumerate(keep)]
-    # The headline line follows the news once code writes it, so it can never go stale.
-    D["lead"] = keep[0]["h"]
+    # Top list: a fixed mix, India and rates first, at most three from one publisher.
+    room, pubs, top = {"India": 3, "Rates & bonds": 3, "US & global": 2, "Commodities & FX": 1, "Mutual funds": 1}, {}, []
+    for i in keep:
+        if room[i["tag"]] and pubs.get(i["src"], 0) < 3:
+            room[i["tag"]] -= 1
+            pubs[i["src"]] = pubs.get(i["src"], 0) + 1
+            top.append(i)
+    order = top + [i for i in keep if i not in top]
+    D["news"] = [dict(imp=3 if n < 3 else 2 if n < len(top) else 1, tag=i["tag"], date=i["t"].astimezone(dt.timezone(dt.timedelta(hours=5.5))).isoformat(timespec="minutes"),
+                      h=i["h"], b=i["b"], why="", src=i["src"], url=i["url"]) for n, i in enumerate(order)]
+
+def lead():
+    """The line at the top of the page, built from the numbers so it cannot go stale."""
+    def move(n, label):
+        d = Q[n]["d"]
+        return f"{label} {'up' if d > 0 else 'down'} {abs(d):.1f}%" if d else f"{label} flat"
+    ist = (now + dt.timedelta(hours=5.5)).strftime("%Y-%m-%d %H:%M")
+    e = next((e for e in sorted(D["events"], key=lambda e: e["d"] + e["t"]) if e["imp"] > 2 and f"{e['d']} {e['t'] or '23:59'}" >= ist), None)
+    D["lead"] = f"{move('Nifty 50', 'Nifty')}, {move('S&P 500', 'S&P 500')}. Rupee {Q['USD/INR']['v']:.2f} to the dollar." + (
+        f" Next big event: {e['e']} ({e['k']}), {nice(dt.date.fromisoformat(e['d']))}." if e else "")
     D.pop("leadAt", None)
 
+SOURCES = (fx, fred, cboe, treasury, nse, flows, metals, news)
 if __name__ == "__main__":
-    for f in (fx, fred, nse, metals, news):
+    for f in SOURCES:
         try:
             f()
             status[f.__name__] = "ok"
@@ -178,7 +221,8 @@ if __name__ == "__main__":
             status[f.__name__] = f"failed: {e}"[:120]
     for k, v in status.items():
         print(f"{k}: {v}")
-    if all(str(status[f]).startswith("failed") for f in ("fx", "fred", "nse", "metals", "news")):
+    if all(str(status[f]).startswith("failed") for f in (s.__name__ for s in SOURCES)):
         sys.exit("every source failed; data.json left as it was")
+    lead()
     D["at"] = now.isoformat(timespec="seconds").replace("+00:00", "Z")
     json.dump(D, open(PATH, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
