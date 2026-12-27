@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market terminal</title>
+<meta name="claude:search" content="A Bloomberg-terminal-style market dashboard: index, currency, commodity and bond yield prices, ranked market news, policy rates and an economic calendar in India time. Dark, dense layout with tabs on a phone.">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0b0b0c">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Markets">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--pan:#141416;--line:#2b2b30;--ink:#f1efe9;--mut:#a5a29a;--acc:#ff9f1c;--up:#4cc38a;--dn:#ff6b61;--in:#58a6ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;padding:8px 14px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;color:var(--acc)}#asof{color:var(--mut);font-size:13px}
+nav{display:none;gap:4px;margin-left:auto}
+nav button{background:none;border:0;border-bottom:2px solid transparent;min-height:44px;padding:0 10px;color:var(--mut)}
+nav button[aria-pressed=true]{color:var(--ink);border-color:var(--acc)}
+#q{margin-left:auto;background:var(--pan);border:1px solid var(--line);padding:0 12px;height:38px;width:250px;font-size:16px}
+.tape{display:flex;overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:none}
+.tape a{flex:none;padding:7px 14px;border-right:1px solid var(--line);font-size:13px;white-space:nowrap}.tape b{margin:0 6px;font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,.95fr);gap:1px;background:var(--line);align-items:stretch}
+.col{background:var(--bg);display:flex;flex-direction:column;gap:22px;padding:16px 14px 28px}
+h2{font-size:15px;margin:0 0 8px;color:var(--acc);font-weight:600}h3{font-size:13px;margin:14px 0 2px;color:var(--mut);font-weight:500}
+.lead{font-size:20px;line-height:1.3;margin:0 0 4px;font-weight:500}
+table{width:100%;table-layout:auto;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:6px 0 6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:400;color:var(--mut);font-size:13px}td:first-child,th:first-child{text-align:left;padding-left:0;white-space:normal}
+#mk td:first-child{width:44%}.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}small,.s{font-size:13px;color:var(--mut)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}
+.chips button{flex:none;background:var(--pan);border:1px solid var(--line);min-height:36px;padding:0 11px;font-size:13px}.chips button[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
+details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:pointer;padding:10px 0;display:grid;gap:2px}summary::-webkit-details-marker{display:none}
+details p{margin:0 0 8px}details .why{border:1px solid var(--line);background:var(--pan);padding:8px 10px}.big{font-weight:600}
+.src{color:var(--acc);display:inline-block;padding:4px 0 12px;font-size:14px}
+.ev{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.ev time{color:var(--mut);font-size:13px}.hot{color:var(--acc)}
+.more{background:var(--pan);border:1px solid var(--line);min-height:44px;width:100%;margin-top:10px}
+svg{display:block;width:100%}svg text{fill:var(--mut);font-size:12px}
+.key i{display:inline-block;width:10px;height:10px;margin:0 5px 0 0}.key span{margin-right:14px;font-size:13px;color:var(--mut)}
+footer{padding:14px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
+@media(max-width:1080px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.col:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:700px){nav{display:flex;order:3;width:100%;margin:0;justify-content:space-between}#q{width:130px;height:44px}#asof{display:none}main,.col:nth-child(3){display:block}.col{padding:0 14px}
+.bar{padding:6px 14px 0;gap:8px}section{display:none;padding:14px 0 10px}body[data-v=news] .v-news,body[data-v=markets] .v-markets,body[data-v=rates] .v-rates,body[data-v=calendar] .v-calendar{display:block}#asof2{display:block!important}}
+</style></head><body data-v="news">
+<header><div class="bar"><h1>Market terminal</h1><span id="asof"></span><input id="q" type="search" placeholder="Search everything" aria-label="Search everything">
+<nav aria-label="Sections"><button data-v="news">News</button><button data-v="markets">Markets</button><button data-v="rates">Rates</button><button data-v="calendar">Calendar</button></nav></div><div class="tape" id="tape"></div></header>
+<main>
+<div class="col"><section class="v-markets"><h2>Markets</h2><div id="mk"></div><p class="s">Tap a name for its live chart. Prices are delayed or last close.</p></section></div>
+<div class="col"><section class="v-news"><p class="s" id="asof2" hidden style="display:none"></p><p class="lead" id="lead"></p><p class="s" id="leadat"></p><div class="chips" id="chips"></div><div id="news"></div></section>
+<section class="v-rates"><h2>Rupees per US dollar</h2><svg id="inr" height="120" role="img"></svg></section>
+<section class="v-markets"><h2>Foreign and domestic flows, ₹ crore</h2><svg id="fl" height="150" role="img"></svg><div class="key"><span><i style="background:var(--in)"></i>Foreign</span><span><i style="background:var(--acc)"></i>Domestic</span></div></section>
+<section class="v-markets"><h2>Mutual fund industry</h2><div id="mf"></div><a class="src" href="https://claude.ai/artifact/2PRKKzej3Fv6tRRsbkT9Yi">Open your MF and PMS dashboard</a></section></div>
+<div class="col"><section class="v-calendar"><h2>Coming up, India time</h2><div id="cal"></div></section>
+<section class="v-rates"><h2>Policy rates</h2><div id="pol"></div><h2 style="margin-top:22px">Government bond yields</h2><div id="yc"></div></section></div>
+</main><footer id="ft"></footer>
+<script>{
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},add=(p,...k)=>{p.append(...k);return p};
+const link=(u,x,c)=>{const a=el('a',c,x);if(/^https:\/\//.test(u)){a.href=u;a.target='_blank';a.rel='noopener'}return a};
+const num=(v,d)=>Number(v).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}),glob=(v,d)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pc=v=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2)+'%',cl=v=>v==null||v==0?'mut':v>0?'up':'dn';
+const price=q=>(q.unit||'')+(q.g=='India'?num:glob)(q.v,q.dp),day=s=>new Date(s+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+let D,tag='Top',term='',all=false;const has=(...x)=>!term||x.join(' ').toLowerCase().includes(term);
+const table=(h,rows)=>{const t=el('table'),r=el('tr');h.forEach(x=>add(r,el('th','',x)));add(t,r);rows.forEach(c=>{const r=el('tr');c.forEach(x=>{const d=el('td');add(d,x??'–');add(r,d)});add(t,r)});return t};
+function markets(){$('mk').replaceChildren();for(const g of new Set(D.quotes.map(q=>q.g))){const r=D.quotes.filter(q=>q.g==g&&has(q.n,q.g));if(r.length)add($('mk'),el('h3','',g),table(['','Last','Day','Week'],r.map(q=>{const n=link(q.live,q.n);n.title=q.src;const b=el('span');add(b,n,el('small','',' '+(q.date=='week'?'24 Dec':q.date)));return[b,price(q),el('span',cl(q.d),pc(q.d)),el('span',cl(q.w),pc(q.w))]})))}}
+function news(){const tags=['Top',...new Set(D.news.map(n=>n.tag))];$('chips').replaceChildren(...tags.map(t=>{const b=el('button','',t);b.ariaPressed=t==tag;b.onclick=()=>{tag=t;all=false;news()};return b}));
+let r=D.news.filter(n=>has(n.h,n.b,n.why,n.tag)&&(term||tag=='Top'||n.tag==tag));if(tag=='Top'&&!term)r=[...r].sort((a,b)=>b.imp-a.imp||(b.date>a.date)-(b.date<a.date));const cut=!all&&r.length>10;
+$('news').replaceChildren(...(cut?r.slice(0,10):r).map(n=>{const d=el('details'),s=el('summary');add(s,el('span',n.imp>2?'big':'',n.h),el('small','',n.tag+' · '+day(n.date.slice(0,10))+' · '+n.src));add(d,s);if(n.b)add(d,el('p','',n.b));if(n.why)add(d,el('p','why',n.why));add(d,link(n.url,'Read at '+n.src,'src'));return d}));
+if(!r.length)add($('news'),el('p','mut','No stories match.'));if(cut){const b=el('button','more','Show '+(r.length-10)+' more');b.onclick=()=>{all=true;news()};add($('news'),b)}}
+function rest(){const now=new Date(Date.now()+198e5).toISOString().slice(0,16).replace('T',' ');
+$('cal').replaceChildren(...D.events.filter(e=>(e.d+' '+(e.t||'23:59'))>=now&&has(e.e,e.k,e.note)).slice(0,term?40:12).map(e=>{const r=el('div','ev'),t=el('time','',day(e.d)),b=el('div');if(e.t)add(t,el('br'),e.t);add(b,el('span',e.imp>2?'big hot':'',e.e),el('br'),el('small','',[e.k,e.note].filter(Boolean).join(' · ')));return add(r,t,b)}));
+$('pol').replaceChildren(table(['','Rate','Next'],D.policy.filter(p=>has(p[0])).map(p=>{const n=el('span','',p[0]);add(n,el('br'),el('small','',p[2]));return[n,p[1],p[3]]})));
+const T=[...new Set(D.yields.map(y=>y.n))],C=[...new Set(D.yields.map(y=>y.c))];$('yc').replaceChildren(table(['',...C],T.map(t=>[t,...C.map(c=>{const y=D.yields.find(y=>y.n==t&&y.c==c);return y?link(y.url,y.v.toFixed(2)+'%'):'–'})])));
+const m=D.mf.at(-1),p=D.mf.at(-2),ch=(a,b)=>el('span',cl(a-b),pc((a/b-1)*100));$('mf').replaceChildren(table([m[0]+' 2026','','Month'],[['Assets','₹'+num(m[1]/1e5,2)+' lakh cr',ch(m[1],p[1])],['SIP money','₹'+num(m[2],0)+' cr',ch(m[2],p[2])]]))}
+const NS='http://www.w3.org/2000/svg',sv=(p,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p.append(e);return e};
+function draw(){if(!D)return;let s=$('inr'),w=s.clientWidth;if(w){s.replaceChildren();const v=D.inr.map(r=>r[1]),lo=Math.min(...v),hi=Math.max(...v),X=i=>4+i*(w-60)/(v.length-1),Y=z=>16+(hi-z)/(hi-lo||1)*76;s.setAttribute('aria-label','Rupees per dollar, latest '+v.at(-1));sv(s,'polyline',{points:v.map((z,i)=>X(i)+','+Y(z)).join(' '),fill:'none',stroke:'var(--acc)','stroke-width':2});sv(s,'circle',{cx:X(v.length-1),cy:Y(v.at(-1)),r:4,fill:'var(--acc)'});sv(s,'text',{x:X(v.length-1)+8,y:Y(v.at(-1))+4},v.at(-1).toFixed(2));[0,v.length-1].forEach(i=>sv(s,'text',{x:X(i),y:114,'text-anchor':i?'end':'start'},day('2026-'+D.inr[i][0])));v.forEach((z,i)=>{const h=sv(s,'rect',{x:X(i)-5,y:0,width:10,height:100,fill:'transparent'});sv(h,'title',{},D.inr[i][0]+': '+z.toFixed(2))})}
+s=$('fl');w=s.clientWidth;if(w){s.replaceChildren();const f=D.flows,mx=Math.max(...f.flatMap(r=>[Math.abs(r[1]),Math.abs(r[2])])),g=w/f.length,b=Math.min(26,g/4),k=v=>v/mx*48;s.setAttribute('aria-label',f.map(r=>r[0]+': foreign '+r[1]+', domestic '+r[2]).join('; '));sv(s,'line',{x1:0,x2:w,y1:66,y2:66,stroke:'var(--mut)'});f.forEach((r,i)=>{const c=g*(i+.5);[1,2].forEach(j=>{const v=k(r[j]),x=j==1?c-b-1:c+1;sv(s,'rect',{x,y:v>0?66-v:66,width:b,height:Math.max(1,Math.abs(v)),fill:j==1?'var(--in)':'var(--acc)'});sv(s,'text',{x:x+b/2,y:v>0?61-v:78-v,'text-anchor':'middle'},(r[j]/1000).toFixed(1)+'k')});sv(s,'text',{x:c,y:146,'text-anchor':'middle'},r[0])})}}
+function show(){markets();news();rest();draw()}
+const V=['news','markets','rates','calendar'],view=()=>{const v=location.hash.slice(1);document.body.dataset.v=V.includes(v)?v:'news';document.querySelectorAll('nav button').forEach(b=>b.ariaPressed=b.dataset.v==document.body.dataset.v);draw()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v;scrollTo(0,0)});addEventListener('hashchange',view);$('q').oninput=e=>{term=e.target.value.trim().toLowerCase();show()};
+const ro=new ResizeObserver(draw);ro.observe(document.body);
+async function load(){try{const r=await fetch('data.json?'+Math.floor(Date.now()/3e5));if(!r.ok)throw 0;D=await r.json();const at='Updated '+new Date(D.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';$('asof').textContent=$('asof2').textContent=at;$('lead').textContent=D.lead||'';$('leadat').textContent=D.leadAt?'Summary written '+day(D.leadAt):'';
+const T=['Nifty 50','Sensex','S&P 500','USD/INR','Brent crude','Gold','Bitcoin'];$('tape').replaceChildren(...T.map(n=>D.quotes.find(q=>q.n==n)).filter(Boolean).map(q=>{const a=link(q.live,q.n);add(a,el('b','',price(q)),el('span',cl(q.d),pc(q.d)));return a}));
+$('ft').textContent='Sources: '+[...new Set([...D.quotes,...D.yields].map(q=>q.src))].join(', ')+'. Policy rates and event dates come from central banks, BLS, MOSPI and published calendars. Not investment advice.';show()}catch(e){if(!D)$('lead').textContent='The data did not load. Pull down or reload to try again.'}}
+view();load();setInterval(load,3e5);
+}</script></body></html>

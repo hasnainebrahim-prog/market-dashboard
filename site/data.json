@@ -1,0 +1,885 @@
+{
+ "at": "2026-12-27T08:45:00Z",
+ "lead": "India fell and Wall Street rose before Christmas. Fed minutes and China's PMI are the week's main tests.",
+ "quotes": [
+  {
+   "g": "India",
+   "n": "Nifty 50",
+   "v": 25280.4,
+   "d": -0.96,
+   "w": -1.74,
+   "date": "24 Dec",
+   "src": "Marketcalls",
+   "url": "https://www.marketcalls.in/futures-and-options/weekly-market-roundup-26-december-2026.html",
+   "live": "https://www.tradingview.com/symbols/NSE-NIFTY/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "India",
+   "n": "Sensex",
+   "v": 82179.2,
+   "d": -0.95,
+   "w": -1.76,
+   "date": "24 Dec",
+   "src": "Marketcalls",
+   "url": "https://www.marketcalls.in/futures-and-options/weekly-market-roundup-26-december-2026.html",
+   "live": "https://www.tradingview.com/symbols/BSE-SENSEX/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "India",
+   "n": "Bank Nifty",
+   "v": 62977.1,
+   "d": -0.02,
+   "w": -1.46,
+   "date": "24 Dec",
+   "src": "Marketcalls",
+   "url": "https://www.marketcalls.in/futures-and-options/weekly-market-roundup-26-december-2026.html",
+   "live": "https://www.tradingview.com/symbols/NSE-BANKNIFTY/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "India",
+   "n": "Midcap 150",
+   "v": 22295.55,
+   "d": -0.92,
+   "w": null,
+   "date": "24 Dec",
+   "src": "Marketcalls",
+   "url": "https://www.marketcalls.in/futures-and-options/post-market-report-24-december-2026.html",
+   "live": "https://www.tradingview.com/symbols/NSE-NIFTYMIDCAP150/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "India",
+   "n": "Smallcap 250",
+   "v": 17874.45,
+   "d": -0.54,
+   "w": null,
+   "date": "24 Dec",
+   "src": "Marketcalls",
+   "url": "https://www.marketcalls.in/futures-and-options/post-market-report-24-december-2026.html",
+   "live": "https://www.tradingview.com/symbols/NSE-NIFTYSMLCAP250/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "India",
+   "n": "India VIX",
+   "v": 12.66,
+   "d": -3.14,
+   "w": -5.45,
+   "date": "24 Dec",
+   "src": "Marketcalls",
+   "url": "https://www.marketcalls.in/futures-and-options/weekly-market-roundup-26-december-2026.html",
+   "live": "https://www.tradingview.com/symbols/NSE-INDIAVIX/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "US",
+   "n": "S&P 500",
+   "v": 7430.93,
+   "d": 0.71,
+   "w": 1.78,
+   "date": "24 Dec",
+   "src": "Kavi Market Brief",
+   "url": "https://kavimarketbrief.substack.com/p/market-brief-dec-24-2026-a-three",
+   "live": "https://www.tradingview.com/symbols/SPX/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "US",
+   "n": "Dow Jones",
+   "v": 50539.15,
+   "d": 0.86,
+   "w": 1.95,
+   "date": "24 Dec",
+   "src": "Kavi Market Brief",
+   "url": "https://kavimarketbrief.substack.com/p/market-brief-dec-24-2026-a-three",
+   "live": "https://www.tradingview.com/symbols/DJ-DJI/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "US",
+   "n": "Nasdaq",
+   "v": 25187.15,
+   "d": 0.63,
+   "w": 1.2,
+   "date": "24 Dec",
+   "src": "Kavi Market Brief",
+   "url": "https://kavimarketbrief.substack.com/p/market-brief-dec-24-2026-a-three",
+   "live": "https://www.tradingview.com/symbols/NASDAQ-IXIC/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "US",
+   "n": "VIX",
+   "v": 14.82,
+   "d": -5.48,
+   "w": null,
+   "date": "24 Dec",
+   "src": "Kavi Market Brief",
+   "url": "https://kavimarketbrief.substack.com/p/market-brief-dec-24-2026-a-three",
+   "live": "https://www.tradingview.com/symbols/CBOE-VIX/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "World",
+   "n": "Nikkei 225",
+   "v": 60245.04,
+   "d": -0.6,
+   "w": -0.39,
+   "date": "25 Dec",
+   "src": "AP",
+   "url": "https://www.clickondetroit.com/business/2026/12/25/shares-fall-in-japan-and-china-after-us-stocks-finish-a-second-straight-winning-week/",
+   "live": "https://www.tradingview.com/symbols/TVC-NI225/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "World",
+   "n": "Shanghai",
+   "v": 3557.74,
+   "d": -0.8,
+   "w": -1.71,
+   "date": "25 Dec",
+   "src": "AP",
+   "url": "https://www.clickondetroit.com/business/2026/12/25/shares-fall-in-japan-and-china-after-us-stocks-finish-a-second-straight-winning-week/",
+   "live": "https://www.tradingview.com/symbols/SSE-000001/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "World",
+   "n": "Hang Seng",
+   "v": 22697.41,
+   "d": null,
+   "w": 3.14,
+   "date": "24 Dec",
+   "src": "Marketcalls",
+   "url": "https://www.marketcalls.in/futures-and-options/weekly-market-roundup-26-december-2026.html",
+   "live": "https://www.tradingview.com/symbols/HSI-HSI/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "World",
+   "n": "DAX",
+   "v": 26305.62,
+   "d": null,
+   "w": 3.3,
+   "date": "week",
+   "src": "Marketcalls",
+   "url": "https://www.marketcalls.in/futures-and-options/weekly-market-roundup-26-december-2026.html",
+   "live": "https://www.tradingview.com/symbols/XETR-DAX/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "World",
+   "n": "FTSE 100",
+   "v": 10938.0,
+   "d": null,
+   "w": 2.37,
+   "date": "week",
+   "src": "Marketcalls",
+   "url": "https://www.marketcalls.in/futures-and-options/weekly-market-roundup-26-december-2026.html",
+   "live": "https://www.tradingview.com/symbols/FTSE-UKX/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "Currencies",
+   "n": "USD/INR",
+   "v": 92.89,
+   "d": 0.04,
+   "w": 0.63,
+   "date": "24 Dec",
+   "src": "ECB rates, Frankfurter",
+   "url": "https://frankfurter.dev",
+   "live": "https://www.tradingview.com/symbols/USDINR/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "Currencies",
+   "n": "EUR/USD",
+   "v": 1.0695,
+   "d": 0.16,
+   "w": -0.08,
+   "date": "24 Dec",
+   "src": "ECB rates, Frankfurter",
+   "url": "https://frankfurter.dev",
+   "live": "https://www.tradingview.com/symbols/EURUSD/",
+   "dp": 4,
+   "unit": ""
+  },
+  {
+   "g": "Currencies",
+   "n": "GBP/USD",
+   "v": 1.2775,
+   "d": 0.1,
+   "w": -0.17,
+   "date": "24 Dec",
+   "src": "ECB rates, Frankfurter",
+   "url": "https://frankfurter.dev",
+   "live": "https://www.tradingview.com/symbols/GBPUSD/",
+   "dp": 4,
+   "unit": ""
+  },
+  {
+   "g": "Currencies",
+   "n": "USD/JPY",
+   "v": 161.95,
+   "d": 0.12,
+   "w": 0.28,
+   "date": "24 Dec",
+   "src": "ECB rates, Frankfurter",
+   "url": "https://frankfurter.dev",
+   "live": "https://www.tradingview.com/symbols/USDJPY/",
+   "dp": 2,
+   "unit": ""
+  },
+  {
+   "g": "Commodities",
+   "n": "Brent crude",
+   "v": 90.8,
+   "d": 0.17,
+   "w": 0.87,
+   "date": "24 Dec",
+   "src": "Kavi Market Brief",
+   "url": "https://kavimarketbrief.substack.com/p/market-brief-dec-24-2026-a-three",
+   "live": "https://www.tradingview.com/symbols/TVC-UKOIL/",
+   "dp": 2,
+   "unit": "$"
+  },
+  {
+   "g": "Commodities",
+   "n": "WTI crude",
+   "v": 80.93,
+   "d": -0.44,
+   "w": null,
+   "date": "24 Dec",
+   "src": "Kavi Market Brief",
+   "url": "https://kavimarketbrief.substack.com/p/market-brief-dec-24-2026-a-three",
+   "live": "https://www.tradingview.com/symbols/TVC-USOIL/",
+   "dp": 2,
+   "unit": "$"
+  },
+  {
+   "g": "Commodities",
+   "n": "Gold",
+   "v": 3631.1,
+   "d": 0.79,
+   "w": null,
+   "date": "24 Dec",
+   "src": "Kavi Market Brief",
+   "url": "https://kavimarketbrief.substack.com/p/market-brief-dec-24-2026-a-three",
+   "live": "https://www.tradingview.com/symbols/TVC-GOLD/",
+   "dp": 2,
+   "unit": "$"
+  },
+  {
+   "g": "Commodities",
+   "n": "Silver",
+   "v": 42.42,
+   "d": null,
+   "w": -0.75,
+   "date": "week",
+   "src": "Marketcalls",
+   "url": "https://www.marketcalls.in/futures-and-options/weekly-market-roundup-26-december-2026.html",
+   "live": "https://www.tradingview.com/symbols/TVC-SILVER/",
+   "dp": 2,
+   "unit": "$"
+  },
+  {
+   "g": "Commodities",
+   "n": "Bitcoin",
+   "v": 49267,
+   "d": -1.0,
+   "w": null,
+   "date": "26 Dec",
+   "src": "The Company Chronicle",
+   "url": "https://thecompanychronicle.com/story/crypto-prices-today-december-26-2026",
+   "live": "https://www.tradingview.com/symbols/BTCUSD/",
+   "dp": 0,
+   "unit": "$"
+  }
+ ],
+ "yields": [
+  {
+   "n": "3M",
+   "v": 6.1,
+   "bp": 0,
+   "c": "India",
+   "src": "Trading Economics",
+   "url": "https://tradingeconomics.com/india/government-bond-yield"
+  },
+  {
+   "n": "2Y",
+   "v": 6.83,
+   "bp": null,
+   "c": "India",
+   "src": "Trading Economics",
+   "url": "https://tradingeconomics.com/india/government-bond-yield"
+  },
+  {
+   "n": "5Y",
+   "v": 7.14,
+   "bp": null,
+   "c": "India",
+   "src": "Trading Economics",
+   "url": "https://tradingeconomics.com/india/government-bond-yield"
+  },
+  {
+   "n": "10Y",
+   "v": 7.25,
+   "bp": null,
+   "c": "India",
+   "src": "Trading Economics",
+   "url": "https://tradingeconomics.com/india/government-bond-yield"
+  },
+  {
+   "n": "30Y",
+   "v": 7.73,
+   "bp": null,
+   "c": "India",
+   "src": "Trading Economics",
+   "url": "https://tradingeconomics.com/india/government-bond-yield"
+  },
+  {
+   "n": "2Y",
+   "v": 4.86,
+   "bp": -1.0,
+   "c": "US",
+   "src": "Strategitz",
+   "url": "https://strategitz.substack.com/p/global-markets-close-122426-trade"
+  },
+  {
+   "n": "5Y",
+   "v": 4.86,
+   "bp": -0.5,
+   "c": "US",
+   "src": "Strategitz",
+   "url": "https://strategitz.substack.com/p/global-markets-close-122426-trade"
+  },
+  {
+   "n": "10Y",
+   "v": 5.03,
+   "bp": 0.2,
+   "c": "US",
+   "src": "Strategitz",
+   "url": "https://strategitz.substack.com/p/global-markets-close-122426-trade"
+  },
+  {
+   "n": "30Y",
+   "v": 5.43,
+   "bp": 0.7,
+   "c": "US",
+   "src": "Strategitz",
+   "url": "https://strategitz.substack.com/p/global-markets-close-122426-trade"
+  }
+ ],
+ "policy": [
+  [
+   "RBI, repo",
+   "6.00%",
+   "Raised 0.50 on 4 Dec",
+   "3 to 5 Feb"
+  ],
+  [
+   "US Fed, funds",
+   "4.00 to 4.25%",
+   "Raised 0.25 on 9 Dec",
+   "26 to 27 Jan"
+  ],
+  [
+   "ECB, deposit",
+   "2.75%",
+   "Raised 0.25 on 17 Dec",
+   "4 Feb"
+  ],
+  [
+   "Bank of England",
+   "4.00%",
+   "Held on 17 Dec, 5 to 4 vote",
+   "4 Feb"
+  ],
+  [
+   "Bank of Japan",
+   "1.50%",
+   "Raised 0.25 on 18 Dec",
+   "21 to 22 Jan"
+  ]
+ ],
+ "news": [
+  {
+   "imp": 3,
+   "tag": "India",
+   "date": "2026-12-24",
+   "h": "Sensex drops 786 points to a one-month low before Christmas",
+   "b": "Nifty closed at 25,280, down 0.96%. IT fell 2.4% and FMCG 2.1%, while Bank Nifty was flat. Foreign investors sold a net ₹1,855 crore and domestic institutions bought ₹2,211 crore, both provisional.",
+   "why": "Foreign selling reached ₹13,804 crore for the week. Domestic buying of ₹13,357 crore absorbed nearly all of it.",
+   "src": "Bharat Samachar",
+   "url": "https://bharatsamachar.com/trending/sensex-786-point-fall-fed-what-to-watch-december-2026/"
+  },
+  {
+   "imp": 3,
+   "tag": "Rates & bonds",
+   "date": "2026-12-24",
+   "h": "RBI Bulletin says inflation is becoming more entrenched",
+   "b": "Inflation is above the 6% upper limit. The RBI raised the repo rate by 50 basis points to 6% this month and kept its calibrated tightening stance. Its bulletin still describes growth as resilient.",
+   "why": "Leaves another rise possible at the 3 to 5 February meeting, which would weigh on bond prices and rate-sensitive stocks.",
+   "src": "Business Standard",
+   "url": "https://www.business-standard.com/amp/economy/news/inflation-risks-deepen-but-indian-economy-remains-resilient-rbi-bulletin-126122401038_1.html"
+  },
+  {
+   "imp": 3,
+   "tag": "US & global",
+   "date": "2026-12-24",
+   "h": "US and China extend their trade truce to 10 July 2027",
+   "b": "The deadline moved from 10 January. US duties on Chinese imports stay capped at 20%. Trump also said he will sign a bill tightening advanced chip exports, and Beijing has warned of countermeasures.",
+   "why": "The truce lowers tariff risk, but the chip bill could bring Chinese limits on rare earths. Trump has until 1 January to act on it.",
+   "src": "Latin Times",
+   "url": "https://www.latintimes.com/us-china-trade-truce-chip-export-limits-603411"
+  },
+  {
+   "imp": 3,
+   "tag": "Rates & bonds",
+   "date": "2026-12-24",
+   "h": "US core inflation at 3.4% keeps a January Fed rise in play",
+   "b": "Core PCE rose 3.4% in the year to November, a three-year high. Odds of a January rise were about 85%. The 10-year Treasury yield is about 5.03%.",
+   "why": "High US yields draw money away from emerging markets and add pressure on the rupee.",
+   "src": "investingLive",
+   "url": "https://investinglive.com/news/investinglive-asia-pacific-market-news-oil-shrugs-off-houthi-claims/"
+  },
+  {
+   "imp": 2,
+   "tag": "Commodities & FX",
+   "date": "2026-12-24",
+   "h": "Houthis claim hits on Saudi energy sites; oil barely moves",
+   "b": "The group claims strikes on a Riyadh refinery and the Yanbu refinery. Saudi Arabia says it shot down a ballistic missile and several drones. Al Jazeera could not verify the claims.",
+   "why": "Confirmed damage to Saudi output would lift crude, and with it India's import bill and inflation.",
+   "src": "Al Jazeera",
+   "url": "https://aljazeera.com/news/2026/12/24/saudi-forces-down-missile-drones-as-houthis-claim-hits-on-energy-sites"
+  },
+  {
+   "imp": 2,
+   "tag": "Rates & bonds",
+   "date": "2026-12-24",
+   "h": "India's 10-year yield settles near 7.25%",
+   "b": "Bargain buying followed easing oil and a failure to break above 7.30%. Investors are weighing a ₹33,000 crore auction and a banking liquidity deficit near record levels.",
+   "why": "Tight liquidity keeps short-term yields high, which matters for liquid and short-duration debt funds.",
+   "src": "Trading Economics",
+   "url": "https://tradingeconomics.com/india/government-bond-yield"
+  },
+  {
+   "imp": 2,
+   "tag": "US & global",
+   "date": "2026-12-24",
+   "h": "Wall Street ends a second winning week",
+   "b": "The S&P 500 rose 0.71% to 7,430.93 in a shortened session, up 1.78% for the week. The VIX fell to 14.82. US markets reopen on Monday.",
+   "why": "Volume was well below average, so the move carries less weight than usual.",
+   "src": "Kavi Market Brief",
+   "url": "https://kavimarketbrief.substack.com/p/market-brief-dec-24-2026-a-three"
+  },
+  {
+   "imp": 2,
+   "tag": "US & global",
+   "date": "2026-12-25",
+   "h": "Tokyo core inflation rises to 3.1%",
+   "b": "That is up from 2.9% in November and just under the 3.2% forecast. The Bank of Japan's rate is 1.5% after three rises this year. It next meets on 21 to 22 January.",
+   "why": "Higher Japanese rates can pull money home from overseas bonds and shares.",
+   "src": "Business Today Malaysia",
+   "url": "https://www.businesstoday.com.my/2026/12/25/tokyo-core-inflation-accelerates-to-3-1-keeping-boj-rate-hike-in-view/"
+  },
+  {
+   "imp": 2,
+   "tag": "Mutual funds",
+   "date": "2026-12-10",
+   "h": "Equity fund inflows fall 79% in November",
+   "b": "Net inflows were ₹6,929 crore against ₹32,994 crore in October, as redemptions rose about 51%. SIP money held at ₹31,965 crore. Gold and silver ETFs took in ₹18,355 crore.",
+   "why": "SIPs held while lump-sum investors booked profits. The next AMFI release is due around 10 January.",
+   "src": "Univest, citing AMFI",
+   "url": "https://univest.in/blogs/equity-mutual-fund-inflows-fall-79-percent-in-november-2026-amfi-data-explained-2"
+  },
+  {
+   "imp": 1,
+   "tag": "Mutual funds",
+   "date": "2026-12-15",
+   "h": "SEBI ends name-wise pay disclosure for top AMC staff",
+   "b": "Fund houses now publish consolidated pay and headcounts in place of individual names, with effect from 15 December.",
+   "why": "A compliance change for every AMC website.",
+   "src": "TaxGuru",
+   "url": "https://taxguru.in/sebi/sebis-amc-executive-remuneration-disclosure-rules-compliance-guide-15-december-2026.html"
+  },
+  {
+   "imp": 1,
+   "tag": "US & global",
+   "date": "2026-12-25",
+   "h": "Russia and Ukraine trade blame during Christmas truce",
+   "b": "The 48-hour US-brokered pause was due to end late Friday. Both sides reported thousands of violations. Two more pauses are planned, for New Year and Orthodox Christmas.",
+   "why": "Progress towards peace would ease energy and grain prices.",
+   "src": "Al Jazeera",
+   "url": "https://www.aljazeera.com/news/2026/12/25/russia-says-ceasefire-holding-as-both-sides-report-thousands-of-violations"
+  },
+  {
+   "imp": 2,
+   "tag": "Rates & bonds",
+   "date": "2026-12-24",
+   "h": "Indian banks face their worst cash squeeze since 2010",
+   "b": "The banking system's liquidity deficit is about ₹3.4 lakh crore. Corporate bond issuance is still on track for a record December quarter.",
+   "why": "Watch for RBI steps to add cash, which would bring short-term yields down.",
+   "src": "SMIFS Weekly",
+   "url": "https://smifs.com/uploads/SMIFS_Research_Weekly_Dossier_24_12_2026_999c41ea98.pdf"
+  },
+  {
+   "imp": 1,
+   "tag": "India",
+   "date": "2026-12-24",
+   "h": "Bill to lift foreign ownership cap in state banks goes to panel",
+   "b": "The bill would raise the limit from 20% to 49%. It is now with a parliamentary panel.",
+   "why": "A higher cap could draw foreign money into PSU bank shares.",
+   "src": "SMIFS Weekly",
+   "url": "https://smifs.com/uploads/SMIFS_Research_Weekly_Dossier_24_12_2026_999c41ea98.pdf"
+  },
+  {
+   "imp": 1,
+   "tag": "India",
+   "date": "2026-12-24",
+   "h": "GQG sells about ₹6,700 crore of Adani Enterprises shares",
+   "b": "The stake went through an open-market deal. Adani Enterprises fell 4.15% over the week.",
+   "why": "A large holder cutting back can weigh on the group's other stocks.",
+   "src": "SMIFS Weekly",
+   "url": "https://smifs.com/uploads/SMIFS_Research_Weekly_Dossier_24_12_2026_999c41ea98.pdf"
+  }
+ ],
+ "events": [
+  {
+   "d": "2026-12-28",
+   "t": "",
+   "k": "India",
+   "e": "Industrial production, November",
+   "note": "Forecast 5.5%",
+   "imp": 2
+  },
+  {
+   "d": "2026-12-28",
+   "t": "19:00",
+   "k": "US",
+   "e": "Goods trade balance, November",
+   "note": "Forecast -$148bn",
+   "imp": 1
+  },
+  {
+   "d": "2026-12-30",
+   "t": "20:15",
+   "k": "US",
+   "e": "Chicago PMI, December",
+   "note": "Forecast 55.9, prior 57.4",
+   "imp": 1
+  },
+  {
+   "d": "2026-12-31",
+   "t": "00:30",
+   "k": "US",
+   "e": "Fed minutes, 8 to 9 December meeting",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2026-12-31",
+   "t": "07:00",
+   "k": "China",
+   "e": "Official manufacturing PMI, December",
+   "note": "Forecast 49.5, prior 49.4",
+   "imp": 2
+  },
+  {
+   "d": "2026-12-31",
+   "t": "",
+   "k": "India",
+   "e": "Fiscal deficit, November",
+   "note": "",
+   "imp": 1
+  },
+  {
+   "d": "2026-12-31",
+   "t": "19:00",
+   "k": "US",
+   "e": "Weekly jobless claims",
+   "note": "",
+   "imp": 1
+  },
+  {
+   "d": "2027-01-01",
+   "t": "",
+   "k": "India",
+   "e": "December auto sales begin",
+   "note": "US and European markets closed",
+   "imp": 1
+  },
+  {
+   "d": "2027-01-05",
+   "t": "20:30",
+   "k": "US",
+   "e": "Job openings (JOLTS), November",
+   "note": "",
+   "imp": 1
+  },
+  {
+   "d": "2027-01-07",
+   "t": "",
+   "k": "India",
+   "e": "GDP, first advance estimate for 2026-27",
+   "note": "",
+   "imp": 2
+  },
+  {
+   "d": "2027-01-08",
+   "t": "19:00",
+   "k": "US",
+   "e": "Jobs report, December",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-01-12",
+   "t": "",
+   "k": "India",
+   "e": "Consumer inflation, December",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-01-13",
+   "t": "19:00",
+   "k": "US",
+   "e": "Consumer inflation, December",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-01-22",
+   "t": "",
+   "k": "Japan",
+   "e": "Bank of Japan rate decision",
+   "note": "Rate now 1.50%",
+   "imp": 3
+  },
+  {
+   "d": "2027-01-28",
+   "t": "00:30",
+   "k": "US",
+   "e": "Fed rate decision",
+   "note": "Rate now 4.00 to 4.25%",
+   "imp": 3
+  },
+  {
+   "d": "2027-02-04",
+   "t": "17:30",
+   "k": "UK",
+   "e": "Bank of England rate decision",
+   "note": "Rate now 4.00%",
+   "imp": 2
+  },
+  {
+   "d": "2027-02-04",
+   "t": "18:45",
+   "k": "Euro area",
+   "e": "ECB rate decision",
+   "note": "Deposit rate now 2.75%",
+   "imp": 3
+  },
+  {
+   "d": "2027-02-05",
+   "t": "",
+   "k": "India",
+   "e": "RBI policy decision",
+   "note": "Repo rate now 6.00%",
+   "imp": 3
+  }
+ ],
+ "flows": [
+  [
+   "21 Dec",
+   -9429.67,
+   7654.64
+  ],
+  [
+   "22 Dec",
+   -2534,
+   3331
+  ],
+  [
+   "23 Dec",
+   14.33,
+   160.5
+  ],
+  [
+   "24 Dec",
+   -1855.15,
+   2211.2
+  ]
+ ],
+ "inr": [
+  [
+   "11-24",
+   92.92
+  ],
+  [
+   "11-25",
+   92.24
+  ],
+  [
+   "11-26",
+   92.45
+  ],
+  [
+   "11-27",
+   93.0
+  ],
+  [
+   "11-30",
+   92.31
+  ],
+  [
+   "12-01",
+   92.5
+  ],
+  [
+   "12-02",
+   92.99
+  ],
+  [
+   "12-03",
+   92.97
+  ],
+  [
+   "12-04",
+   92.98
+  ],
+  [
+   "12-07",
+   92.73
+  ],
+  [
+   "12-08",
+   92.54
+  ],
+  [
+   "12-09",
+   92.5
+  ],
+  [
+   "12-10",
+   92.78
+  ],
+  [
+   "12-11",
+   92.42
+  ],
+  [
+   "12-14",
+   92.19
+  ],
+  [
+   "12-15",
+   92.0
+  ],
+  [
+   "12-16",
+   92.1
+  ],
+  [
+   "12-17",
+   92.3
+  ],
+  [
+   "12-18",
+   92.31
+  ],
+  [
+   "12-21",
+   92.38
+  ],
+  [
+   "12-22",
+   92.8
+  ],
+  [
+   "12-23",
+   92.85
+  ],
+  [
+   "12-24",
+   92.89
+  ]
+ ],
+ "mf": [
+  [
+   "Jan",
+   8101306,
+   31002
+  ],
+  [
+   "Feb",
+   8202956,
+   29845
+  ],
+  [
+   "Mar",
+   7373377,
+   32087
+  ],
+  [
+   "Apr",
+   8192388,
+   31115
+  ],
+  [
+   "May",
+   8158342,
+   30954
+  ],
+  [
+   "Jun",
+   8222480,
+   31781
+  ],
+  [
+   "Jul",
+   8575657,
+   31961
+  ],
+  [
+   "Aug",
+   8707888,
+   32297
+  ],
+  [
+   "Sep",
+   8264117,
+   32490
+  ],
+  [
+   "Oct",
+   8338858,
+   32160
+  ],
+  [
+   "Nov",
+   8888835,
+   31965
+  ]
+ ]
+}
