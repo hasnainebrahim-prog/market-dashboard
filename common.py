@@ -15,8 +15,8 @@ def add_quote(g, n, dp, live, unit=""):
         last = max((i for i, q in enumerate(D["quotes"]) if q["g"] == g), default=len(D["quotes"]) - 1)
         D["quotes"].insert(last + 1, Q[n])
 
-def get(url, headers=UA):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as r:
+def get(url, headers=UA, timeout=20):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
         return r.read()
 
 def nice(d):

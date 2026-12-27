@@ -1,84 +1,189 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market terminal</title>
-<meta name="claude:search" content="A Bloomberg-terminal-style market dashboard: index, currency, commodity and bond yield prices, ranked market news, policy rates and an economic calendar in India time. Dark, dense layout with tabs on a phone.">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#0b0b0c">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Markets">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <style>
-:root{color-scheme:dark;--bg:#0b0b0c;--pan:#141416;--line:#2b2b30;--ink:#f1efe9;--mut:#a5a29a;--acc:#ff9f1c;--up:#4cc38a;--dn:#ff6b61;--in:#58a6ff}
+:root{color-scheme:dark;--bg:#0b0b0c;--pan:#141416;--line:#2b2b30;--ink:#f1efe9;--mut:#a5a29a;--acc:#ff9f1c;--up:#4cc38a;--dn:#ff6b61;--s1:#338ced;--s2:#e76624;--s3:#00a888}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
-button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-.bar{display:flex;align-items:center;gap:14px;padding:8px 14px;flex-wrap:wrap}
+.bar{display:flex;align-items:center;gap:4px 14px;padding:6px 14px 0;flex-wrap:wrap}
 h1{font-size:18px;margin:0;color:var(--acc)}#asof{color:var(--mut);font-size:13px}
-nav{display:none;gap:4px;margin-left:auto}
-nav button{background:none;border:0;border-bottom:2px solid transparent;min-height:44px;padding:0 10px;color:var(--mut)}
+nav{display:flex;gap:2px;margin-left:14px}
+nav button{background:none;border:0;border-bottom:2px solid transparent;min-height:44px;padding:0 11px;color:var(--mut);white-space:nowrap}
 nav button[aria-pressed=true]{color:var(--ink);border-color:var(--acc)}
-#q{margin-left:auto;background:var(--pan);border:1px solid var(--line);padding:0 12px;height:38px;width:250px;font-size:16px}
+#q{margin-left:auto;background:var(--pan);border:1px solid var(--line);padding:0 12px;height:36px;width:220px;font-size:16px}
 .tape{display:flex;overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:none}
 .tape a{flex:none;padding:7px 14px;border-right:1px solid var(--line);font-size:13px;white-space:nowrap}.tape b{margin:0 6px;font-weight:600}
-main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,.95fr);gap:1px;background:var(--line);align-items:stretch}
-.col{background:var(--bg);display:flex;flex-direction:column;gap:22px;padding:16px 14px 28px}
-h2{font-size:15px;margin:0 0 8px;color:var(--acc);font-weight:600}h3{font-size:13px;margin:14px 0 2px;color:var(--mut);font-weight:500}
-.lead{font-size:20px;line-height:1.3;margin:0 0 4px;font-weight:500}
-table{width:100%;table-layout:auto;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:6px 0 6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-th{font-weight:400;color:var(--mut);font-size:13px}td:first-child,th:first-child{text-align:left;padding-left:0;white-space:normal}
-#mk td:first-child{width:44%}.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}small,.s{font-size:13px;color:var(--mut)}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}
-.chips button{flex:none;background:var(--pan);border:1px solid var(--line);min-height:36px;padding:0 11px;font-size:13px}.chips button[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
-details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:pointer;padding:10px 0;display:grid;gap:2px}summary::-webkit-details-marker{display:none}
-details p{margin:0 0 8px}details .why{border:1px solid var(--line);background:var(--pan);padding:8px 10px}.big{font-weight:600}
-.src{color:var(--acc);display:inline-block;padding:4px 0 12px;font-size:14px}
-.ev{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.ev time{color:var(--mut);font-size:13px}.hot{color:var(--acc)}
-.more{background:var(--pan);border:1px solid var(--line);min-height:44px;width:100%;margin-top:10px}
-svg{display:block;width:100%}svg text{fill:var(--mut);font-size:12px}
-.key i{display:inline-block;width:10px;height:10px;margin:0 5px 0 0}.key span{margin-right:14px;font-size:13px;color:var(--mut)}
-footer{padding:14px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
-@media(max-width:1080px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.col:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}}
-@media(max-width:700px){nav{display:flex;order:3;width:100%;margin:0;justify-content:space-between}#q{width:130px;height:44px}#asof{display:none}main,.col:nth-child(3){display:block}.col{padding:0 14px}
-.bar{padding:6px 14px 0;gap:8px}section{display:none;padding:14px 0 10px}body[data-v=news] .v-news,body[data-v=markets] .v-markets,body[data-v=rates] .v-rates,body[data-v=calendar] .v-calendar{display:block}#asof2{display:block!important}}
-</style></head><body data-v="news">
-<header><div class="bar"><h1>Market terminal</h1><span id="asof"></span><input id="q" type="search" placeholder="Search everything" aria-label="Search everything">
-<nav aria-label="Sections"><button data-v="news">News</button><button data-v="markets">Markets</button><button data-v="rates">Rates</button><button data-v="calendar">Calendar</button></nav></div><div class="tape" id="tape"></div></header>
-<main>
-<div class="col"><section class="v-markets"><h2>Markets</h2><div id="mk"></div><p class="s">Tap a name for its live chart. Prices are delayed or last close.</p></section></div>
-<div class="col"><section class="v-news"><p class="s" id="asof2" hidden style="display:none"></p><p class="lead" id="lead"></p><p class="s" id="leadat"></p><div class="chips" id="chips"></div><div id="news"></div></section>
-<section class="v-rates"><h2>Rupees per US dollar</h2><svg id="inr" height="120" role="img"></svg></section>
-<section class="v-markets"><h2>Foreign and domestic flows, ₹ crore</h2><svg id="fl" height="150" role="img"></svg><div class="key"><span><i style="background:var(--in)"></i>Foreign</span><span><i style="background:var(--acc)"></i>Domestic</span></div></section>
-<section class="v-markets"><h2>Mutual fund industry</h2><div id="mf"></div><a class="src" href="https://claude.ai/artifact/2PRKKzej3Fv6tRRsbkT9Yi">Open your MF and PMS dashboard</a></section></div>
-<div class="col"><section class="v-calendar"><h2>Coming up, India time</h2><div id="cal"></div></section>
-<section class="v-rates"><h2>Policy rates</h2><div id="pol"></div><h2 style="margin-top:22px">Government bond yields</h2><div id="yc"></div><p id="yd" class="s"></p></section></div>
-</main><footer id="ft"></footer>
+main{columns:3 400px;column-gap:12px;padding:12px;max-width:1720px;margin:auto}
+.p{break-inside:avoid;background:var(--pan);padding:14px;margin:0 0 12px;display:inline-block;width:100%;vertical-align:top}
+.wide{column-span:all;display:block}
+h2{font-size:15px;margin:0;color:var(--acc);font-weight:600}.s,small{font-size:13px;color:var(--mut)}.p>.s{margin:0 0 10px}
+.lead{font-size:20px;line-height:1.3;margin:0;font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px}
+.tile b{display:block;font-size:22px;font-weight:600;line-height:1.25}.tile svg{margin-top:4px}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.acc{color:var(--acc)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px 0 10px}
+.chips button,.pick{flex:none;background:var(--bg);border:1px solid var(--line);min-height:36px;padding:0 11px;font-size:13px}.chips button[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
+.pick{max-width:100%}
+.hb{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.3fr) auto;gap:2px 10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.hb>*{padding:3px 0}.hb .t{position:relative;height:22px}.hb i{position:absolute;top:5px;height:12px;border-radius:0 4px 4px 0}.hb i.n{border-radius:4px 0 0 4px}.hb u{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.hb .v{text-align:right;white-space:nowrap}.hb .nm{overflow-wrap:anywhere;line-height:1.3}.me{color:var(--acc);font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}td,th{padding:6px 0 6px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-weight:400;color:var(--mut);font-size:13px}td:first-child,th:first-child{text-align:left;padding-left:0}td svg{display:inline-block;vertical-align:middle}
+.scroll{max-height:420px;overflow:auto}
+details{border-bottom:1px solid var(--line)}details.fig{border:0;margin-top:8px}summary{cursor:pointer;padding:9px 0;list-style:none}summary::-webkit-details-marker{display:none}.fig>summary{color:var(--acc);font-size:14px}
+summary>span,summary>small{display:block}details p{margin:0 0 8px}.big{font-weight:600}.src{color:var(--acc);display:inline-block;padding:4px 0 12px;font-size:14px}
+.ev{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.ev time{color:var(--mut);font-size:13px}
+.more{background:var(--bg);border:1px solid var(--line);min-height:44px;width:100%;margin-top:10px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mut);font-size:12px}
+.key{margin:0 0 6px}.key i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px}.key span{margin-right:14px;font-size:13px;color:var(--mut)}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:2px}.heat a{padding:7px 4px;text-align:center;font-size:12px;color:#fff;overflow:hidden;line-height:1.3}.heat b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.split{display:flex;gap:2px;height:14px;margin:6px 0}.split i{border-radius:2px}
+.gan{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 12px}.gan .t{position:relative;border-left:1px solid var(--line)}.gan .t i{position:absolute;height:12px;top:14px;border-radius:4px}.gan .t u{position:absolute;top:0;bottom:0;width:1px;background:var(--ink)}
+#tip{position:fixed;z-index:9;background:#26262a;border:1px solid #45454c;padding:6px 9px;font-size:13px;pointer-events:none;max-width:260px;display:none}
+footer{padding:14px;color:var(--mut);font-size:13px}
+@media(max-width:900px){.bar{padding:6px 12px 0}nav{order:3;width:100%;margin:0;overflow-x:auto;scrollbar-width:none}nav button{padding:0 9px}#q{width:130px;height:44px}#asof{display:none}main{columns:1;padding:8px}.p{padding:12px;margin-bottom:8px}}
+</style></head><body>
+<header><div class="bar"><h1>Market terminal</h1><span id="asof"></span><input id="q" type="search" placeholder="Search" aria-label="Search everything"><nav aria-label="Sections" id="nav"></nav></div><div class="tape" id="tape"></div></header>
+<main id="m"><p class="mut">Loading.</p></main><footer id="ft"></footer><div id="tip" role="status"></div>
 <script>{
-const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},add=(p,...k)=>{p.append(...k);return p};
-const link=(u,x,c)=>{const a=el('a',c,x);if(/^https:\/\//.test(u)){a.href=u;a.target='_blank';a.rel='noopener'}return a};
-const num=(v,d)=>Number(v).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}),glob=(v,d)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-const pc=v=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2)+'%',cl=v=>v==null||v==0?'mut':v>0?'up':'dn';
-const price=q=>(q.unit||'')+(q.g=='India'?num:glob)(q.v,q.dp),day=s=>new Date(s+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
-let D,tag='Top',term='',all=false;const has=(...x)=>!term||x.join(' ').toLowerCase().includes(term);
-const table=(h,rows)=>{const t=el('table'),r=el('tr');h.forEach(x=>add(r,el('th','',x)));add(t,r);rows.forEach(c=>{const r=el('tr');c.forEach(x=>{const d=el('td');add(d,x??'–');add(r,d)});add(t,r)});return t};
-function markets(){$('mk').replaceChildren();for(const g of new Set(D.quotes.map(q=>q.g))){const r=D.quotes.filter(q=>q.g==g&&has(q.n,q.g));if(r.length)add($('mk'),el('h3','',g),table(['','Last','Day','Week'],r.map(q=>{const n=link(q.live,q.n);n.title=q.src;const b=el('span');add(b,n,el('small','',' '+(q.date=='week'?'24 Dec':q.date)));return[b,price(q),el('span',cl(q.d),pc(q.d)),el('span',cl(q.w),pc(q.w))]})))}}
-function news(){const tags=['Top',...new Set(D.news.map(n=>n.tag))];$('chips').replaceChildren(...tags.map(t=>{const b=el('button','',t);b.ariaPressed=t==tag;b.onclick=()=>{tag=t;all=false;news()};return b}));
-let r=D.news.filter(n=>has(n.h,n.b,n.why,n.tag)&&(term||tag=='Top'||n.tag==tag));if(tag=='Top'&&!term)r=[...r].sort((a,b)=>b.imp-a.imp||(b.date>a.date)-(b.date<a.date));const cut=!all&&r.length>10;
-$('news').replaceChildren(...(cut?r.slice(0,10):r).map(n=>{const d=el('details'),s=el('summary');add(s,el('span',n.imp>2?'big':'',n.h),el('small','',n.tag+' · '+day(n.date.slice(0,10))+' · '+n.src));add(d,s);if(n.b)add(d,el('p','',n.b));if(n.why)add(d,el('p','why',n.why));add(d,link(n.url,'Read at '+n.src,'src'));return d}));
-if(!r.length)add($('news'),el('p','mut','No stories match.'));if(cut){const b=el('button','more','Show '+(r.length-10)+' more');b.onclick=()=>{all=true;news()};add($('news'),b)}}
-function rest(){const now=new Date(Date.now()+198e5).toISOString().slice(0,16).replace('T',' ');
-$('cal').replaceChildren(...D.events.filter(e=>(e.d+' '+(e.t||'23:59'))>=now&&has(e.e,e.k,e.note)).slice(0,term?40:12).map(e=>{const r=el('div','ev'),t=el('time','',day(e.d)),b=el('div');if(e.t)add(t,el('br'),e.t);add(b,el('span',e.imp>2?'big hot':'',e.e),el('br'),el('small','',[e.k,e.note].filter(Boolean).join(' · ')));return add(r,t,b)}));
-$('pol').replaceChildren(table(['','Rate','Next'],D.policy.filter(p=>has(p[0])).map(p=>{const n=el('span','',p[0]);add(n,el('br'),el('small','',p[2]));return[n,p[1],p[3]]})));
-const T=[...new Set(D.yields.map(y=>y.n))],C=[...new Set(D.yields.map(y=>y.c))];$('yc').replaceChildren(table(['',...C],T.map(t=>[t,...C.map(c=>{const y=D.yields.find(y=>y.n==t&&y.c==c);return y?link(y.url,y.v.toFixed(2)+'%'):'–'})])));
-const m=D.mf.at(-1),p=D.mf.at(-2),ch=(a,b)=>el('span',cl(a-b),pc((a/b-1)*100));$('mf').replaceChildren(table([m[0]+' 2026','','Month'],[['Assets','₹'+num(m[1]/1e5,2)+' lakh cr',ch(m[1],p[1])],['SIP money','₹'+num(m[2],0)+' cr',ch(m[2],p[2])]]))}
-const NS='http://www.w3.org/2000/svg',sv=(p,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p.append(e);return e};
-function draw(){if(!D)return;let s=$('inr'),w=s.clientWidth;if(w){s.replaceChildren();const v=D.inr.map(r=>r[1]),lo=Math.min(...v),hi=Math.max(...v),X=i=>4+i*(w-60)/(v.length-1),Y=z=>16+(hi-z)/(hi-lo||1)*76;s.setAttribute('aria-label','Rupees per dollar, latest '+v.at(-1));sv(s,'polyline',{points:v.map((z,i)=>X(i)+','+Y(z)).join(' '),fill:'none',stroke:'var(--acc)','stroke-width':2});sv(s,'circle',{cx:X(v.length-1),cy:Y(v.at(-1)),r:4,fill:'var(--acc)'});sv(s,'text',{x:X(v.length-1)+8,y:Y(v.at(-1))+4},v.at(-1).toFixed(2));[0,v.length-1].forEach(i=>sv(s,'text',{x:X(i),y:114,'text-anchor':i?'end':'start'},day('2026-'+D.inr[i][0])));v.forEach((z,i)=>{const h=sv(s,'rect',{x:X(i)-5,y:0,width:10,height:100,fill:'transparent'});sv(h,'title',{},D.inr[i][0]+': '+z.toFixed(2))})}
-s=$('fl');w=s.clientWidth;if(w){s.replaceChildren();const f=D.flows,mx=Math.max(...f.flatMap(r=>[Math.abs(r[1]),Math.abs(r[2])])),g=w/f.length,b=Math.min(26,g/4),k=v=>v/mx*48;s.setAttribute('aria-label',f.map(r=>r[0]+': foreign '+r[1]+', domestic '+r[2]).join('; '));sv(s,'line',{x1:0,x2:w,y1:66,y2:66,stroke:'var(--mut)'});f.forEach((r,i)=>{const c=g*(i+.5);[1,2].forEach(j=>{const v=k(r[j]),x=j==1?c-b-1:c+1;sv(s,'rect',{x,y:v>0?66-v:66,width:b,height:Math.max(1,Math.abs(v)),fill:j==1?'var(--in)':'var(--acc)'});sv(s,'text',{x:x+b/2,y:v>0?61-v:78-v,'text-anchor':'middle'},(r[j]/1000).toFixed(1)+'k')});sv(s,'text',{x:c,y:146,'text-anchor':'middle'},r[0])})}}
-function show(){markets();news();rest();draw()}
-const V=['news','markets','rates','calendar'],view=()=>{const v=location.hash.slice(1);document.body.dataset.v=V.includes(v)?v:'news';document.querySelectorAll('nav button').forEach(b=>b.ariaPressed=b.dataset.v==document.body.dataset.v);draw()};
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v;scrollTo(0,0)});addEventListener('hashchange',view);$('q').oninput=e=>{term=e.target.value.trim().toLowerCase();show()};
-const ro=new ResizeObserver(draw);ro.observe(document.body);
-async function load(){try{const r=await fetch('data.json?'+Math.floor(Date.now()/3e5));if(!r.ok)throw 0;D=await r.json();const at='Updated '+new Date(D.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';$('asof').textContent=$('asof2').textContent=at;$('lead').textContent=D.lead||'';$('leadat').textContent=D.leadAt?'Summary written '+day(D.leadAt):'';
-const T=['Nifty 50','Sensex','S&P 500','USD/INR','Brent crude','Gold','Bitcoin'];$('tape').replaceChildren(...T.map(n=>D.quotes.find(q=>q.n==n)).filter(Boolean).map(q=>{const a=link(q.live,q.n);add(a,el('b','',price(q)),el('span',cl(q.d),pc(q.d)));return a}));
-$('yd').textContent=C.map(c=>[c,D.yields.find(y=>y.c==c&&y.date)]).filter(x=>x[1]).map(([c,y])=>c+' as of '+y.date).join(', ');$('ft').textContent='Sources: '+[...new Set([...D.quotes,...D.yields].map(q=>q.src))].join(', ')+'. Policy rates and event dates come from central banks, BLS, MOSPI and published calendars. Not investment advice.';show()}catch(e){if(!D)$('lead').textContent='The data did not load. Pull down or reload to try again.'}}
-view();load();setInterval(load,3e5);
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k.filter(x=>x!=null));return e};
+const sv=(p,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p.append(e);return e};
+const link=(u,x,c)=>{const a=el('a',c,x);if(/^https:\/\//.test(u||'')){a.href=u;a.target='_blank';a.rel='noopener'}return a};
+const nf=(v,d=0,l='en-IN')=>Number(v).toLocaleString(l,{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(v,f)=>(v>0?'+':v<0?'−':'')+f(Math.abs(v)),pc=(v,d=2)=>v==null?'–':sg(v,x=>x.toFixed(d)+'%'),cl=v=>!v?'mut':v>0?'up':'dn';
+const P=(v,d)=>el('span',cl(v),pc(v,d)),cr=v=>sg(v,x=>'₹'+nf(x)+' cr').replace('+',''),scr=v=>sg(v,x=>nf(x)),lcr=v=>'₹'+nf(v/1e5,2)+' lakh cr';
+const price=q=>(q.unit||'')+nf(q.v,q.dp,q.g=='India'?'en-IN':'en-US');
+const day=(s,o={day:'numeric',month:'short'})=>new Date(s.slice(0,10)+'T00:00').toLocaleDateString('en-IN',o),mon=s=>day(s.slice(0,7)+'-01',{month:'short',year:'2-digit'});
+let D,view='today',memo={},mine='';try{mine=localStorage.getItem('house')||''}catch{}
+const isMe=n=>mine&&(n||'').toLowerCase().split(' ')[0]==mine.toLowerCase().split(' ')[0];
+
+// Tooltip for every mark: hover, tap or keyboard.
+const tip=$('tip'),show=(x,y,t)=>{tip.textContent=t;tip.style.display='block';const r=tip.getBoundingClientRect();tip.style.left=Math.max(6,Math.min(innerWidth-r.width-6,x+12))+'px';tip.style.top=Math.max(6,y-r.height-12)+'px'},hide=()=>tip.style.display='none';
+const hint=(e,t)=>{e.addEventListener('pointermove',v=>show(v.clientX,v.clientY,t));e.addEventListener('pointerleave',hide);return e};addEventListener('scroll',hide,{passive:true});
+
+const panel=(t,sub,...k)=>el('section','p',el('h2','',t),el('p','s',sub||''),...k);
+const chips=(id,opts,def,draw)=>{const box=el('div'),bar=el('div','chips');memo[id]??=def;if(!opts.includes(memo[id]))memo[id]=opts[0];const go=()=>{bar.replaceChildren(...opts.map(o=>{const b=el('button','',o);b.ariaPressed=o==memo[id];b.onclick=()=>{memo[id]=o;go()};return b}));box.replaceChildren(...[draw(memo[id])].flat())};go();return[bar,box]};
+const table=(h,rows)=>{const t=el('table');t.append(el('tr','',...h.map(x=>el('th','',x))),...rows.map(r=>el('tr','',...r.map(c=>el('td','',c??'–')))));return t};
+const figures=(h,rows,label='All figures')=>{const d=el('details','fig',el('summary','',label));d.addEventListener('toggle',()=>{if(d.open&&d.children.length<2)d.append(el('div','scroll',table(h,rows)))});return d};
+const key=o=>el('div','key',...o.map(([n,c])=>{const i=el('i');i.style.background=c;return el('span','',i,n)}));
+// Horizontal bars from one zero line. rows: {n,v,t,u,x,c}: name, value, text, address, tooltip, color.
+function bars(rows,color){const g=el('div','hb'),hi=Math.max(0,...rows.map(r=>r.v)),lo=Math.min(0,...rows.map(r=>r.v)),W=hi-lo||1,z=-lo/W*100;
+ for(const r of rows){const i=el('i',r.v<0?'n':''),w=Math.abs(r.v)/W*100,u=el('u');i.style.cssText=`width:max(2px,${w}%);background:${r.c||color||(r.v<0?'var(--dn)':'var(--up)')};`+(r.v<0?`right:${100-z}%`:`left:${z}%`);u.style.left=z+'%';
+  g.append(el('span','nm'+(r.me?' me':''),r.u?link(r.u,r.n):r.n),hint(el('span','t',u,i),r.x||r.n+': '+r.t),el('span','v',r.t))}return g}
+const drawn=[],chart=(h,label,f)=>{const s=document.createElementNS(NS,'svg');s.setAttribute('height',h);s.setAttribute('role','img');s.setAttribute('aria-label',label);const go=()=>{const w=s.clientWidth;if(w&&s.dataset.w!=w){s.dataset.w=w;s.replaceChildren();f(s,w,h)}};drawn.push(go);return s};
+const ticks=(lo,hi,n=3)=>{const r=(hi-lo)/n||1,p=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].map(m=>m*p).find(x=>x>=r),o=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+s*1e-6;v+=s)o.push(+v.toFixed(10));return o};
+// Lines. ser: [{n,c,p:[[x,y]]}]. x is a place on a shared list of labels.
+function lines(ser,labs,fmt,{h=170,xs,zero}={}){return chart(h,ser.map(s=>s.n+', latest '+fmt(s.p.at(-1)[1])).join('; '),(s,w)=>{const all=ser.flatMap(a=>a.p.map(p=>p[1]));let lo=Math.min(...all,...(zero?[0]:[])),hi=Math.max(...all);const pad=(hi-lo||1)*.08;lo-=lo==0?0:pad;hi+=pad;const L=46,R=12,X=i=>L+(xs?xs[i]:i/(labs.length-1||1))*(w-L-R),Y=v=>8+(hi-v)/(hi-lo)*(h-34);
+ ticks(lo,hi).forEach(v=>{sv(s,'line',{x1:L,x2:w-R,y1:Y(v),y2:Y(v),stroke:'var(--line)'});sv(s,'text',{x:L-6,y:Y(v)+4,'text-anchor':'end'},fmt(v,1))});
+ const n=xs?1:Math.ceil(labs.length/Math.max(2,Math.floor((w-L)/75)));let last=-99;labs.forEach((t,i)=>{if((labs.length-1-i)%n==0&&X(i)-last>30){last=X(i);sv(s,'text',{x:X(i),y:h-6,'text-anchor':i==labs.length-1?'end':i?'middle':'start'},t)}});
+ ser.forEach(a=>{sv(s,'polyline',{points:a.p.map(p=>X(p[0])+','+Y(p[1])).join(' '),fill:'none',stroke:a.c,'stroke-width':2,'stroke-linejoin':'round'});const e=a.p.at(-1);(xs?a.p:[e]).forEach(p=>sv(s,'circle',{cx:X(p[0]),cy:Y(p[1]),r:4,fill:a.c,stroke:'var(--pan)','stroke-width':2}))});
+ const c=sv(s,'line',{y1:8,y2:h-26,stroke:'var(--mut)',visibility:'hidden'}),r=sv(s,'rect',{x:0,y:0,width:w,height:h,fill:'transparent'});r.addEventListener('pointermove',e=>{const m=e.clientX-s.getBoundingClientRect().left;let b=0;labs.forEach((_,i)=>{if(Math.abs(X(i)-m)<Math.abs(X(b)-m))b=i});c.setAttribute('x1',X(b));c.setAttribute('x2',X(b));c.setAttribute('visibility','visible');show(e.clientX,e.clientY,labs[b]+' · '+ser.map(a=>{const p=a.p.find(p=>p[0]==b);return p?(ser.length>1?a.n+' ':'')+fmt(p[1]):''}).filter(Boolean).join(' · '))});r.addEventListener('pointerleave',()=>{hide();c.setAttribute('visibility','hidden')})})}
+// Columns in groups. ser: [{n,c,v:[]}]
+function cols(cats,ser,fmt,h=170){return chart(h,ser.map(a=>a.n+': '+cats.map((c,i)=>c+' '+fmt(a.v[i])).join(', ')).join('; '),(s,w)=>{const all=ser.flatMap(a=>a.v),hi=Math.max(0,...all),lo=Math.min(0,...all),L=46,W=w-L,g=W/cats.length,b=Math.min(24,(g-6)/ser.length-2),Y=v=>10+(hi-v)/(hi-lo||1)*(h-38);
+ ticks(lo,hi).forEach(v=>{sv(s,'line',{x1:L,x2:w,y1:Y(v),y2:Y(v),stroke:v?'var(--line)':'var(--mut)'});sv(s,'text',{x:L-6,y:Y(v)+4,'text-anchor':'end'},fmt(v,1))});const n=Math.ceil(42/g);
+ cats.forEach((c,i)=>{const x=L+g*(i+.5);if((cats.length-1-i)%n==0)sv(s,'text',{x,y:h-6,'text-anchor':'middle'},c);ser.forEach((a,j)=>{const v=a.v[i],t=Math.max(1.5,Math.abs(Y(v)-Y(0))),k=Math.min(4,t),l=x+(j-ser.length/2)*(b+2)+1,y=Y(0),e=v<0?y+t:y-t,q=v<0?-k:k;sv(s,'path',{d:`M${l},${y}V${e+q}Q${l},${e} ${l+k},${e}H${l+b-k}Q${l+b},${e} ${l+b},${e+q}V${y}Z`,fill:a.c||(v<0?'var(--dn)':'var(--up)')})});hint(sv(s,'rect',{x:x-g/2,y:0,width:g,height:h,fill:'transparent'}),c+' · '+ser.map(a=>(ser.length>1?a.n+' ':'')+fmt(a.v[i])).join(' · '))})})}
+const spark=(v,w=64,h=20)=>{if(!v||v.length<3)return'';const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.setAttribute('aria-hidden','true');s.style.cssText=`width:${w}px;height:${h}px`;const lo=Math.min(...v),r=Math.max(...v)-lo||1;sv(s,'polyline',{points:v.map((y,i)=>2+i*(w-4)/(v.length-1)+','+(h-2-(y-lo)/r*(h-4))).join(' '),fill:'none',stroke:'var(--mut)','stroke-width':1.5});return s};
+const tile=(n,v,sub,sp)=>el('div','tile',el('small','',n),el('b','',v),el('small','',sub||''),sp?spark(sp,120,28):null);
+const shade=v=>{const a=Math.min(1,Math.abs(v||0)/3),m=(x,y)=>Math.round(x+(y-x)*a);return v>0?`rgb(${m(45,20)},${m(48,122)},${m(50,74)})`:`rgb(${m(45,176)},${m(48,44)},${m(50,40)})`};
+const story=n=>{const d=el('details','',el('summary','',el('span',n.imp>2?'big':'',n.h),el('small','',[n.tag||n.k,day(n.date||n.d),n.src].join(' · '))));if(n.b)d.append(el('p','',n.b));if(n.why)d.append(el('p','',n.why));d.append(link(n.url,'Read at '+n.src,'src'));return d};
+const cut=(id,list,n,f)=>{const b=el('div'),go=()=>{const all=memo[id];b.replaceChildren(...(all?list:list.slice(0,n)).map(f));if(!all&&list.length>n){const m=el('button','more','Show '+(list.length-n)+' more');m.onclick=()=>{memo[id]=1;go()};b.append(m)}};go();return b};
+const nowIST=()=>new Date(Date.now()+198e5).toISOString().slice(0,16).replace('T',' '),quote=n=>D.quotes.find(q=>q.n==n&&q.v!=null);
+
+const events=n=>{const t=nowIST();return cut('ev'+n,D.events.filter(e=>e.d+' '+(e.t||'23:59')>=t),n,e=>{const w=el('time','',day(e.d));if(e.t)w.append(el('br'),e.t);return el('div','ev',w,el('div','',el('span',e.imp>2?'big acc':'',e.e),el('br'),el('small','',[e.k,e.note].filter(Boolean).join(' · '))))})};
+const ixd=()=>Object.keys(D.ix||{}).sort(),short=n=>n.replace(/^nifty /i,'').replace(' Index','');
+const sectors=()=>{const d=ixd(),S=['Nifty Auto','Nifty Bank','Nifty Private Bank','Nifty PSU Bank','Nifty Financial Services','Nifty Capital Markets','Nifty IT','Nifty Pharma','Nifty Healthcare Index','Nifty FMCG','Nifty Consumer Durables','Nifty Metal','Nifty Energy','Nifty Oil & Gas','Nifty Infrastructure','Nifty India Defence','Nifty Realty','Nifty Media'],back={'1 day':1,'1 week':5,'1 month':21,'2 months':d.length-1};
+ return panel('Indian sectors','Nifty sector indices, '+day(d.at(-1))+' close',...chips('sec',Object.keys(back),'1 day',k=>{const a=D.ix[d.at(-1)],b=D.ix[d.at(-1-back[k])];return bars(S.filter(n=>a[n]&&b?.[n]).map(n=>{const v=(a[n][0]/b[n][0]-1)*100;return{n:short(n),v,t:pc(v),x:short(n)+': '+nf(a[n][0],2)+', '+pc(v)}}).sort((x,y)=>y.v-x.v))}))};
+const flows=()=>panel('Foreign and domestic buying','Net, ₹ crore a day, provisional, NSE',key([['Foreign','var(--s1)'],['Domestic','var(--s2)']]),cols(D.flows.map(f=>f[0]),[{n:'Foreign',c:'var(--s1)',v:D.flows.map(f=>f[1])},{n:'Domestic',c:'var(--s2)',v:D.flows.map(f=>f[2])}],scr),figures(['','Foreign','Domestic'],[...D.flows].reverse().map(f=>[f[0],scr(f[1]),scr(f[2])])));
+const months=()=>Object.keys(D.amfi||{}).sort(),isOpen=n=>n.live&&(!n.close||n.close>=nowIST().slice(0,10));
+
+const V={
+today(){const y=D.yields.find(y=>y.c=='India'&&y.n=='10Y'),open=(D.nfos||[]).filter(isOpen),k=months().at(-1);
+ const news=()=>{const t=['Top',...new Set(D.news.map(n=>n.tag))];return chips('news',t,'Top',g=>cut('n'+g,g=='Top'?[...D.news].sort((a,b)=>b.imp-a.imp||(b.date>a.date?1:-1)):D.news.filter(n=>n.tag==g),10,story))};
+ return[el('section','p wide',el('p','lead',D.lead||''),el('p','s','Updated '+D.stamp)),
+ el('section','p wide tiles',...['Nifty 50','Sensex','S&P 500','USD/INR','Brent crude','Gold'].map(quote).filter(Boolean).map(q=>tile(q.n,price(q),el('span','',P(q.d),' · '+q.date),D.spark?.[q.n])),y?tile('India 10Y yield',y.v.toFixed(2)+'%',y.date||''):null),
+ el('section','p',el('h2','','News'),...news()),
+ panel('Coming up','India time. Orange is major.',events(8)),
+ k?panel('Fund industry at a glance',mon(k)+', AMFI',el('div','tiles',tile('Industry assets',lcr(D.amfi[k].aum)),tile('Net flow into equity funds',cr(flowOf(k,'Equity'))),tile('New funds open now',open.length),tile('NFOs collected',cr(nfoSum(k)))),more('fund industry','amc')):null,
+ D.fundnews?panel('Fund house news','Launches, filings, flows and rules',cut('fn0',D.fundnews.filter(n=>n.k!='Flows'||1),6,story)):null,
+ D.ix?sectors():null,flows()]},
+amc(){const M=months(),k=M.at(-1),p=M.at(-2),A=D.amfi[k],B=D.amfi[p],sip=D.mf.at(-1),sipP=D.mf.at(-2),R=D.amcs?.rows||[],tot=R.reduce((s,r)=>s+r[1],0),tot0=R.reduce((s,r)=>s+(r[2]||0),0),full=M.filter(m=>nfoSum(m)),G=['Equity','Hybrid','Debt','Index funds','ETFs','All funds'];
+ const sel=el('select','pick',el('option','','No fund house highlighted'),...R.map(r=>el('option','',r[0])));sel.value=mine||'No fund house highlighted';sel.ariaLabel='Highlight a fund house';sel.onchange=()=>{mine=sel.selectedIndex?sel.value:'';try{localStorage.setItem('house',mine)}catch{}render()};
+ const nfoRow=n=>{const st=isOpen(n)?'Open':n.open>nowIST().slice(0,10)?'Coming':'Closed';return[n,st]},N=(D.nfos||[]).map(nfoRow),t0=Date.parse(nowIST().slice(0,10));
+ const gantt=g=>{const L=N.filter(x=>g=='Open and coming'?x[1]!='Closed':g=='Closed'?x[1]=='Closed':isMe(x[0].amc)).sort((a,b)=>g=='Closed'?(b[0].open>a[0].open?1:-1):(a[0].open>b[0].open?1:-1)),d=el('div'),dd=s=>(Date.parse(s)-t0)/864e5,lo=Math.min(-3,...L.map(x=>dd(x[0].open))),hi=Math.max(3,...L.map(x=>dd(x[0].close||x[0].open)+2)),X=v=>(v-lo)/(hi-lo)*100;
+  return cut('g'+g,L,g=='Closed'?12:20,([n,st])=>{const b=el('i'),now=el('u'),a=dd(n.open),z=n.close?dd(n.close):a+1;b.style.cssText=`left:${X(a)}%;width:max(8px,${X(z)-X(a)}%);background:${st=='Open'?'var(--s3)':st=='Coming'?'var(--s1)':'var(--mut)'}`;now.style.left=X(0)+'%';
+   const s=el('summary','gan',el('div','',el('span',isMe(n.amc)?'me':'',n.n),el('small','',st+' · '+day(n.open)+(n.close?' to '+day(n.close):''))),hint(el('div','t',now,b),n.n+': '+day(n.open)+(n.close?' to '+day(n.close):', closing date not given')+'. The line is today.'));
+   const e=el('details','',s,el('p','',[n.amc,n.cat].join(' · ')));if(n.goal)e.append(el('p','',n.goal));if(n.min)e.append(el('p','s','Minimum: '+n.min));const c=M.flatMap(m=>D.amfi[m].nfo.filter(z=>same(z[0],n.n)).map(z=>[m,z[2]]))[0];if(c)e.append(el('p','','Collected '+cr(c[1])+' ('+mon(c[0])+')'));if(n.url)e.append(link(n.url,'Scheme document','src'));return e})};
+ const byHouse=()=>{const o={};full.forEach(m=>D.amfi[m].nfo.forEach(([n,,v])=>{const h=houseOf(n);if(h)o[h]=(o[h]||0)+v}));return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+ return[el('section','p wide',el('div','tiles',tile('Industry assets',lcr(A.aum),el('span','',P((A.aum/B.aum-1)*100,1),' on the month')),tile('Net flow, all funds',cr(A.net),'Month before '+cr(B.net)),tile('Net flow, equity funds',cr(flowOf(k,'Equity')),'Month before '+cr(flowOf(p,'Equity'))),tile('SIP money',cr(sip[2]),el('span','',P((sip[2]/sipP[2]-1)*100,1),' · '+sip[0])),tile('Investor folios',nf(A.folios/1e7,2)+' cr',el('span','',P((A.folios/B.folios-1)*100,1),' on the month')),tile('NFOs collected',cr(nfoSum(k)),A.nfo.length+' funds'))),
+ el('section','p wide',el('h2','','Highlight your fund house'),el('p','s','Saved on this device only.'),sel),
+ D.nfos?panel('New funds','Launch to close, AMFI. Tap a fund for its details and document.',...chips('nfo',['Open and coming','Closed',...(mine?[mine]:[])],'Open and coming',gantt)):null,
+ panel('What new funds collected','₹ crore, AMFI monthly report',...chips('nc',[...full].reverse().slice(0,6).map(mon),mon(full.at(-1)),x=>{const m=full.find(z=>mon(z)==x),r=[...D.amfi[m].nfo].sort((a,b)=>b[2]-a[2]);return[el('p','s',r.length+' new funds, '+cr(nfoSum(m))+' in all'),cut('c'+m,[0],1,()=>bars(r.slice(0,10).map(z=>({n:z[0],v:z[2],t:nf(z[2]),me:isMe(houseOf(z[0])||z[0]),x:z[0]+' ('+z[1]+'): '+cr(z[2])})),'var(--s1)')),r.length>10?figures(['Fund','Category','₹ crore'],r.map(z=>[z[0],z[1],nf(z[2])]),'All '+r.length+' funds'):null].filter(Boolean)})),
+ panel('NFO collections by month','₹ crore, all fund houses',cols(full.map(mon),[{n:'Collected',c:'var(--s1)',v:full.map(nfoSum)}],nf)),
+ panel('NFO collections by fund house',mon(full[0])+' to '+mon(full.at(-1))+', ₹ crore. Rows that AMFI groups across houses are left out.',(b=>bars(b.slice(0,15).map(([n,v])=>({n,v,t:nf(v),me:isMe(n)})),'var(--s1)'))(byHouse()),figures(['Fund house','₹ crore'],byHouse().map(([n,v])=>[n,nf(v)]))),
+ D.filings?panel('Draft funds filed with SEBI','What competitors plan next. Newest first.',cut('fl',D.filings,12,f=>el('div','ev',el('time','',day(f.d)),el('div','',link(f.url,f.n,isMe(f.amc)?'me':''),el('br'),el('small','',f.amc))))):null,
+ panel('Net flows by month','₹ crore, AMFI',...chips('nf',G,'Equity',g=>cols(M.map(mon),[{n:g,v:M.map(m=>g=='All funds'?D.amfi[m].net:flowOf(m,g))}],scr))),
+ panel('Flows by category',mon(k)+', net, ₹ crore',...chips('fc',G.slice(0,5),'Equity',g=>[bars(A.cats.filter(c=>c[0]==g).sort((a,b)=>b[2]-a[2]).map(c=>({n:c[1].replace(/ Fund$/,''),v:c[2],t:scr(c[2]),x:c[1]+': net '+cr(c[2])+', assets '+cr(c[3])}))),figures(['Category','Net flow','Assets','Folios, lakh'],A.cats.filter(c=>c[0]==g).map(c=>[c[1],scr(c[2]),nf(c[3]),nf(c[4]/1e5,1)]))])),
+ R.length?panel('Fund houses by assets','Average assets, '+D.amcs.period+', ₹ lakh crore. Excludes domestic fund of funds.',...chips('am',['Assets','Growth','Share change'],'Assets',x=>{const f=r=>x=='Assets'?r[1]/1e5:x=='Growth'?(r[1]/r[2]-1)*100:(r[1]/tot-r[2]/tot0)*1e4,L=R.map((r,i)=>[r,i]).filter(([r,i])=>x=='Assets'||r[2]&&(i<25||isMe(r[0]))).sort((a,b)=>f(b[0])-f(a[0]));const s=x=='Assets'?L.filter(([r,i])=>i<18||isMe(r[0])):L;return[el('p','s',x=='Assets'?'Largest 18':'Largest 25, against '+D.amcs.before+(x=='Growth'?', which includes market moves':', in hundredths of a percent')),bars(s.map(([r])=>({n:r[0],v:f(r),t:x=='Assets'?f(r).toFixed(2):x=='Growth'?pc(f(r),1):sg(f(r),v=>v.toFixed(0)),me:isMe(r[0]),x:r[0]+': '+lcr(r[1])+', share '+(r[1]/tot*100).toFixed(2)+'%'})),x=='Assets'?'var(--s1)':'')]}),figures(['Fund house','₹ crore','Share','Growth'],R.map((r,i)=>[(i+1)+'. '+r[0],nf(r[1]),(r[1]/tot*100).toFixed(2)+'%',r[2]?pc((r[1]/r[2]-1)*100,1):'New']),'All '+R.length+' fund houses')):null,
+ panel('SIP money by month','₹ crore. Typed in from AMFI’s monthly note, latest '+sip[0]+'.',lines([{n:'SIP',c:'var(--s1)',p:D.mf.map((m,i)=>[i,m[2]])}],D.mf.map(m=>m[0].slice(0,3)),nf)),
+ panel('Where the money sits',mon(k)+' assets, ₹ lakh crore',bars(['Equity','Debt','Hybrid','ETFs','Index funds','Solution','Overseas FoF','Life cycle'].map(g=>{const v=A.cats.filter(c=>c[0]==g).reduce((s,c)=>s+c[3],0);return{n:g,v,t:(v/1e5).toFixed(2),x:g+': '+lcr(v)+', '+(v/A.aum*100).toFixed(1)+'% of the industry'}}),'var(--s1)')),
+ D.fundnews?panel('Industry news','Kept for 60 days. Advice on picking funds is left out.',...chips('fk',['All',...new Set(D.fundnews.map(n=>n.k))],'All',g=>cut('fk'+g,D.fundnews.filter(n=>g=='All'||n.k==g),10,story))):null]},
+markets(){const m=D.mkt,d=ixd(),L=d.length&&D.ix[d.at(-1)],mv=(r,c)=>bars(r.map(x=>({n:x[0],v:x[3],t:pc(x[3]),x:x[1]+': ₹'+nf(x[2],2)+', '+pc(x[3])+', traded ₹'+nf(x[4])+' cr'})),c);
+ return[...['India','US','World','Currencies','Commodities'].map(g=>panel(g,g=='World'?'Shanghai, Hang Seng, DAX and FTSE are not automatic: see the dates.':'Tap a name for its live chart',table(['','Last','Day','Week',''],D.quotes.filter(q=>q.g==g&&q.v!=null).map(q=>[el('span','',link(q.live,q.n),el('br'),el('small','',q.date=='week'?'24 Dec':q.date)),price(q),P(q.d),P(q.w),spark(D.spark?.[q.n],52)])))),
+ L?sectors():null,
+ m?panel('Nifty 50 today',m.date+' close. Colour is full at 3%.',el('div','heat',...[...m.heat].sort((a,b)=>b[3]-a[3]).map(x=>{const a=link('https://www.nseindia.com/get-quotes/equity?symbol='+encodeURIComponent(x[0]),el('b','',x[0]));a.append(pc(x[3],1));a.style.background=shade(x[3]);return hint(a,x[1]+': ₹'+nf(x[2],2)+', '+pc(x[3]))}))):null,
+ m?panel('Market breadth','All NSE shares, '+m.date,split([['Rose',m.up,'var(--up)'],['Unchanged',m.flat,'var(--mut)'],['Fell',m.down,'var(--dn)']]),el('div','tiles',tile('New 52-week highs',nf(m.highs??0)),tile('New 52-week lows',nf(m.lows??0)),tile('Traded','₹'+nf(m.turnover)+' cr')),figures(['Highs, Nifty 500','Lows, Nifty 500'],Array.from({length:Math.max(m.high?.length||0,m.low?.length||0)},(_,i)=>[m.high[i]||'',m.low[i]||'']),'Names at highs and lows')):null,
+ m?panel('Biggest moves','Nifty 500 shares, '+m.date,...chips('mv',['Gainers','Losers','Most traded'],'Gainers',x=>mv(x=='Gainers'?m.gain:x=='Losers'?m.lose:m.active))):null,
+ L?panel('Valuations','Nifty indices, '+day(d.at(-1)),...chips('val',['P/E','P/B','Dividend yield'],'P/E',x=>{const i={'P/E':1,'P/B':2,'Dividend yield':3}[x];return bars(Object.entries(L).filter(([n,v])=>v[i]>0).sort((a,b)=>b[1][i]-a[1][i]).map(([n,v])=>({n:/^nifty (50|500)$/i.test(n)?n:short(n),v:v[i],t:v[i].toFixed(i==1?1:2)+(i==3?'%':'')})),'var(--s1)')}),figures(['Index','P/E','P/B','Yield'],Object.entries(L).filter(([n,v])=>v[1]>0).map(([n,v])=>[n,v[1].toFixed(1),v[2].toFixed(2),v[3].toFixed(2)+'%']))):null,
+ L?panel('Nifty 50','Closing level, '+d.length+' trading days',lines([{n:'Nifty 50',c:'var(--s1)',p:d.map((x,i)=>[i,D.ix[x]['Nifty 50'][0]])}],d.map(x=>day(x)),v=>nf(v)),el('h2','','India VIX'),el('p','s','Expected swings. Higher means more fear.'),lines([{n:'India VIX',c:'var(--s2)',p:d.map((x,i)=>[i,D.ix[x]['India VIX']?.[0]]).filter(p=>p[1])}],d.map(x=>day(x)),v=>v.toFixed(1),{h:130})):null,
+ flows(),
+ m?.opt?.length?panel('Options: where bets sit','Open contracts by strike, lakh shares, NSE',...chips('opt',m.opt.map(o=>o.n),m.opt[0].n,x=>{const o=m.opt.find(o=>o.n==x);return[key([['Calls','var(--s1)'],['Puts','var(--s2)']]),cols(o.near.map(r=>nf(r[0])),[{n:'Calls',c:'var(--s1)',v:o.near.map(r=>r[1])},{n:'Puts',c:'var(--s2)',v:o.near.map(r=>r[2])}],v=>nf(v)),el('div','tiles',tile('Put-call ratio, all expiries',o.pcr.toFixed(2)),tile('Index now',nf(o.spot)),tile('Max pain, '+day(o.exp)+' expiry',nf(o.pain))),figures(['Strike','Calls','Puts'],o.near.map(r=>[nf(r[0]),nf(r[1],1),nf(r[2],1)]))]})):null,
+ m?.poi?panel('Who holds index futures','Net contracts, long minus short, '+m.date,bars(m.poi.map(r=>({n:{FII:'Foreign investors',DII:'Domestic funds',Pro:'Brokers’ own books',Client:'Clients'}[r[0]],v:r[1]-r[2],t:scr(r[1]-r[2]),x:nf(r[1])+' long, '+nf(r[2])+' short, '+(r[1]/(r[1]+r[2])*100).toFixed(0)+'% long'})))):null,
+ m?.deals?.length?panel('Large deals','Net by firm, ₹ crore, block and bulk deals',bars(m.deals.map(x=>({n:x[1].replace(/ (Ltd|Limited|L)$/i,'')+' · '+x[2].toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()),v:x[3],t:sg(x[3],v=>nf(v,1)),x:x[2]+(x[3]>0?' bought ':' sold ')+x[1]+', '+x[0]})))):null]},
+rates(){const T=[...new Set(D.yields.map(y=>y.n))].map(n=>[n,/M$/.test(n)?parseFloat(n)/12:parseFloat(n)]).sort((a,b)=>a[1]-b[1]),x0=Math.log(T[0][1]),x1=Math.log(T.at(-1)[1]),cur=c=>T.map((t,i)=>[i,D.yields.find(y=>y.n==t[0]&&y.c==c)?.v]).filter(p=>p[1]!=null),yd=c=>D.yields.find(y=>y.c==c&&y.date)?.date||'',I=D.india;
+ const mid=s=>{const n=s.match(/[\d.]+/g).map(Number);return n.reduce((a,b)=>a+b)/n.length};
+ return[panel('Policy rates','India, US and euro area rates refresh themselves. The rest is typed in.',bars(D.policy.map(p=>({n:p[0],v:mid(p[1]),t:p[1],x:p[0]+' '+p[1]+'. '+p[2]+'. Next: '+p[3]})),'var(--s1)'),figures(['','Last move','Next'],D.policy.map(p=>[p[0],p[2],p[3]]),'Last move and next meeting')),
+ panel('Government bond yields','India '+yd('India')+', RBI. US '+yd('US')+', Treasury.',key([['India','var(--s1)'],['US','var(--s2)']]),lines([{n:'India',c:'var(--s1)',p:cur('India')},{n:'US',c:'var(--s2)',p:cur('US')}],T.map(t=>t[0]),v=>v.toFixed(2)+'%',{h:220,xs:T.map(t=>(Math.log(t[1])-x0)/(x1-x0))}),figures(['','India','Move, bp','US','Move, bp'],T.map(t=>{const a=D.yields.find(y=>y.n==t[0]&&y.c=='India'),b=D.yields.find(y=>y.n==t[0]&&y.c=='US');return[t[0],a?a.v.toFixed(2)+'%':'–',a?.bp??'–',b?b.v.toFixed(2)+'%':'–',b?.bp??'–']}))),
+ panel('Rupees per US dollar','ECB reference rates',lines([{n:'USD/INR',c:'var(--s1)',p:D.inr.map((r,i)=>[i,r[1]])}],D.inr.map(r=>day((+r[0].slice(0,2)>new Date().getMonth()+1?new Date().getFullYear()-1:new Date().getFullYear())+'-'+r[0])),v=>v.toFixed(2))),
+ D.rbi?panel('RBI’s other rates','From RBI’s front page',bars(Object.entries(D.rbi).map(([n,v])=>({n:n.replace(' Rate','').replace(' Facility',''),v,t:v.toFixed(2)+'%'})),'var(--s1)')):null,
+ I?panel('India inflation','Consumer prices, year on year. Typed in from official releases, '+I.asof+'.',lines([{n:'Inflation',c:'var(--s2)',p:I.cpi.map((r,i)=>[i,r[1]])}],I.cpi.map(r=>day(r[0],{month:'short'})),v=>v.toFixed(2)+'%',{zero:1}),el('p','s','RBI aims for 4%, within 2% to 6%.')):null,
+ I?panel('India economy','Typed in, '+I.asof+'. Tap for the source.',el('div','tiles',...I.tiles.map(t=>{const x=tile(t[0],link(t[3],t[1]),t[2]);return x}))):null,
+ ...(D.usecon||[]).map(u=>{const v=u.pts,f=/Jobs added/.test(u.n)?x=>scr(x).replace(/(\d)$/,'$1k'):/claims/.test(u.n)?x=>nf(x/1e3)+'k':/sentiment|dollar index/.test(u.n)?x=>x.toFixed(1):x=>x.toFixed(2)+'%',lab=v.map(p=>u.kind=='monthly'?mon(p[0]):day(p[0],{day:'numeric',month:'short'}));return panel('US: '+u.n[0].toLowerCase().replace(/^[^c-z]$/i,u.n[0])+u.n.slice(1),f(v.at(-1)[1])+' · '+lab.at(-1),/Jobs|GDP/.test(u.n)?cols(lab,[{n:u.n,v:v.map(p=>p[1])}],f,140):lines([{n:u.n,c:'var(--s1)',p:v.map((p,i)=>[i,p[1]])}],lab,f,{h:140}),link(u.url,'Series at FRED','src'))})]},
+calendar(){const c=D.corp,by=(L,f)=>el('div','',...L.map(f)),row=(d,a,b)=>el('div','ev',el('time','',day(d)),el('div','',a,el('br'),el('small','',b)));
+ return[panel('Rates and economic data','India time. Orange is major.',events(18)),
+ c?panel('Company results','Board meetings listed on NSE',results(c.results),cut('res',c.results,14,e=>row(e[0],e[2],e[1]+(/Dividend/.test(e[3])?' · dividend too':'')))):null,
+ c?.ipo.length?panel('Public issues','Open and coming on NSE',cut('ipo',c.ipo,12,e=>row(e[0],e[2],'Closes '+day(e[1])+(e[3]?' · '+e[3]:'')+(e[4]=='SME'?' · SME':'')))):null,
+ c?.actions.length?panel('Dividends, splits and rights','By ex-date, NSE',cut('ca',c.actions,12,e=>row(e[0],e[2],e[3]))):null,
+ D.nfos?panel('New fund dates','Openings and closings ahead, AMFI',(L=>L.length?by(L,([d,n,w])=>row(d,n.n,w+' · '+n.amc)):el('p','mut','None listed.'))(D.nfos.flatMap(n=>[[n.open,n,'Opens'],[n.close,n,'Closes']]).filter(x=>x[0]>=nowIST().slice(0,10)).sort((a,b)=>a[0]>b[0]?1:-1))):null]}};
+const NAMES={today:'Today',amc:'Fund industry',markets:'Markets',rates:'Rates & economy',calendar:'Calendar'};
+function flowOf(m,g){return D.amfi[m].cats.filter(c=>c[0]==g).reduce((s,c)=>s+c[2],0)}
+function nfoSum(m){return D.amfi[m].nfo.reduce((s,n)=>s+n[2],0)}
+const flat=s=>s.toLowerCase().replace(/fund of fund|fof/g,'f').replace(/[^a-z0-9]/g,''),same=(a,b)=>flat(a)==flat(b);
+function houseOf(n){if(/fund, /i.test(n))return null;const w=n.toLowerCase().split(' ')[0],r=(D.amcs?.rows||[]).map(r=>r[0]),f=n.toLowerCase().replace(/ /g,'');return r.filter(k=>f.startsWith(k.toLowerCase().replace(/ /g,''))).sort((a,b)=>b.length-a.length)[0]||r.find(k=>k.toLowerCase().split(' ')[0]==w)||n.split(' ')[0]}
+function split(x){const t=x.reduce((s,a)=>s+a[1],0);return el('div','',el('div','split',...x.map(([n,v,c])=>{const i=el('i');i.style.cssText=`flex:${v} 0 0;background:${c}`;return hint(i,n+': '+nf(v)+', '+(v/t*100).toFixed(0)+'%')})),key(x.map(([n,v,c])=>[n+' '+nf(v),c])))}
+function results(r){const o={};r.forEach(e=>o[e[0]]=(o[e[0]]||0)+1);const k=Object.keys(o).sort();return k.length>2?cols(k.map(d=>day(d)),[{n:'Companies',c:'var(--s1)',v:k.map(d=>o[d])}],v=>nf(v),130):''}
+function more(t,v){const b=el('button','more','Open '+t);b.onclick=()=>{location.hash=v;scrollTo(0,0)};return b}
+function search(t){const has=(...x)=>x.join(' ').toLowerCase().includes(t),o=[],add=(h,L)=>{if(L.length)o.push(panel(h,L.length+' found',cut('s'+h+t,L,15,x=>x)))},row=(a,b)=>el('div','ev',el('time','',b),el('div','',a));
+ add('Prices',D.quotes.filter(q=>q.v!=null&&has(q.n,q.g)).map(q=>row(el('span','',link(q.live,q.n),' ',price(q),' ',P(q.d)),q.date)));
+ add('New funds',(D.nfos||[]).filter(n=>has(n.n,n.amc,n.cat)).map(n=>row(link(n.url,n.n+(n.close?', closes '+day(n.close):'')),day(n.open))));
+ add('SEBI filings',(D.filings||[]).filter(n=>has(n.n,n.amc)).map(n=>row(link(n.url,n.n),day(n.d))));
+ add('NFO collections',months().reverse().flatMap(m=>D.amfi[m].nfo.filter(n=>has(n[0],n[1])).map(n=>row(n[0]+': '+cr(n[2]),mon(m)))));
+ add('Fund houses',(D.amcs?.rows||[]).filter(r=>has(r[0])).map(r=>row(r[0]+': '+lcr(r[1]),'Assets')));
+ add('News',[...D.news,...(D.fundnews||[])].filter(n=>has(n.h,n.b,n.tag||n.k)).map(story));
+ add('Dates',[...D.events.filter(e=>has(e.e,e.k)).map(e=>row(e.e+', '+e.k,day(e.d))),...(D.corp?.results||[]).filter(e=>has(e[1],e[2])).map(e=>row(e[2]+' results',day(e[0])))]);
+ return o.length?o:[el('p','mut','Nothing matches.')]}
+function render(){const t=$('q').value.trim().toLowerCase();drawn.length=0;hide();let k;try{k=t.length>1?search(t):V[view]()}catch(e){console.error(e);k=[el('p','mut','This section could not be drawn. Try another one.')]}$('m').replaceChildren(...k.filter(Boolean));drawn.forEach(f=>f());$('nav').replaceChildren(...Object.keys(NAMES).map(v=>{const b=el('button','',NAMES[v]);b.ariaPressed=v==view;b.onclick=()=>{$('q').value='';location.hash=v;scrollTo(0,0);if(v==view)render()};return b}))}
+const route=()=>{const v=location.hash.slice(1);view=V[v]?v:{news:'today'}[v]||'today';if(D)render()};addEventListener('hashchange',route);$('q').oninput=()=>D&&render();
+// Charts size themselves to their panel, also after a chip redraws one or the window turns.
+new ResizeObserver(()=>drawn.forEach(f=>f())).observe($('m'));new MutationObserver(()=>drawn.forEach(f=>f())).observe($('m'),{childList:true,subtree:true});
+async function load(){try{const r=await fetch('data.json?'+Math.floor(Date.now()/3e5));if(!r.ok)throw Error(r.status);const n=await r.json();if(D&&n.at==D.at)return;D=n;D.stamp=new Date(D.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';$('asof').textContent='Updated '+D.stamp;
+$('tape').replaceChildren(...['Nifty 50','Sensex','Bank Nifty','S&P 500','Nasdaq','USD/INR','Brent crude','Gold','India VIX'].map(quote).filter(Boolean).map(q=>{const a=link(q.live,q.n);a.append(el('b','',price(q)),P(q.d));return a}));
+$('ft').textContent='Sources: AMFI, SEBI, NSE, RBI, '+[...new Set(D.quotes.map(q=>q.src))].filter(s=>s&&!/NSE|RBI/.test(s)).join(', ')+'. Prices are delayed or last close. Not investment advice.';route()}catch(e){if(!D)$('m').replaceChildren(el('p','mut','The data did not load. Reload to try again.'))}}
+load();setInterval(load,3e5);
 }</script></body></html>

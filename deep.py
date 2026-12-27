@@ -114,6 +114,7 @@ def nfos():
     """Open, coming and recent new funds, from AMFI."""
     old = {n["n"]: n for n in D.get("nfos", [])}
     base, ran = "https://www.amfiindia.com/api/new-fund-offer", D.setdefault("ran", {})
+    note = ""
     live = [s for g in json.loads(get(base))["NewFundOffer"] for s in g["items"]]
     names = set()
     for s in live:
@@ -136,15 +137,18 @@ def nfos():
                     pass
             return ""
         since = (today - dt.timedelta(days=60)).isoformat()
-        for r in csv.reader(io.StringIO(get("https://portal.amfiindia.com/DownloadSchemeData_Po.aspx?mf=0").decode("utf-8", "replace"))):
-            if len(r) > 8 and day(r[7]) >= since:
-                n = clean(r[2])
-                x = old.setdefault(n, dict(n=n, amc=house(n), cat=clean(r[4]).split(" - ")[-1], open=day(r[7]), close=day(r[8]), min="", url="", live=n in names))
-                x["close"] = x["close"] or day(r[8])
-        ran["schemes"] = today.isoformat()
+        try:
+            for r in csv.reader(io.StringIO(get("https://portal.amfiindia.com/DownloadSchemeData_Po.aspx?mf=0", timeout=60).decode("utf-8", "replace"))):
+                if len(r) > 8 and day(r[7]) >= since:
+                    n = clean(r[2])
+                    x = old.setdefault(n, dict(n=n, amc=house(n), cat=clean(r[4]).split(" - ")[-1], open=day(r[7]), close=day(r[8]), min="", url="", live=n in names))
+                    x["close"] = x["close"] or day(r[8])
+            ran["schemes"] = today.isoformat()
+        except OSError as e:
+            note = f", scheme file {e}"[:60]  # the open funds above still count
     old_day = (today - dt.timedelta(days=75)).isoformat()
     D["nfos"] = sorted((x for x in old.values() if x["live"] or x["open"] >= old_day), key=lambda x: x["open"], reverse=True)
-    return f"ok, {len(live)} open, {len(D['nfos'])} held"
+    return f"ok, {len(live)} open, {len(D['nfos'])} held{note}"
 
 def filings():
     """Draft scheme documents filed with SEBI. The list is kept, as SEBI shows only the newest 25."""
