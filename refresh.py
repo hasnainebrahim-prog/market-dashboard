@@ -2,7 +2,7 @@
 Each source is independent: if one fails, its last good values (and their dates) stay."""
 import csv, datetime as dt, email.utils, html, io, json, re, sys, urllib.error, xml.etree.ElementTree as ET
 from common import D, PATH, Q, add_quote, fred_csv, get, newer, nice, now, put
-import deep
+import deep, funds
 
 status = {}
 
@@ -176,6 +176,7 @@ def manual():
     """Hand-typed figures win over the carried-over copy, so an edit to manual.json shows at the next refresh."""
     m = json.load(open("manual.json", encoding="utf-8"))
     D["events"], D["india"] = m["events"], m["india"]
+    D["views"], D["viewsasof"], D["sifhouses"] = m["views"], m["viewsasof"], m["sifhouses"]
     M = D.get("amfi", {})
     D["mf"] = [[k, M.get(f"{dt.datetime.strptime(k, '%b %Y'):%Y-%m}", {}).get("aum"), v] for k, v in m["sip"].items()]
 
@@ -190,7 +191,7 @@ def lead():
         f" Next big event: {e['e']} ({e['k']}), {nice(dt.date.fromisoformat(e['d']))}." if e else "")
     D.pop("leadAt", None)
 
-SOURCES = (fx, fred, cboe, treasury, nse, flows, metals, news) + deep.SOURCES + (manual,)
+SOURCES = (fx, fred, cboe, treasury, nse, flows, metals, news) + deep.SOURCES + funds.SOURCES + (manual,)
 if __name__ == "__main__":
     for f in SOURCES:
         try:
