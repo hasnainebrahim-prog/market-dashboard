@@ -2,7 +2,7 @@ name: Refresh and publish
 on:
   schedule:
     - cron: "4,19,34,49 1-17 * * 1-5"  # every 15 min, 6:34 am to 11:19 pm IST, weekdays
-    - cron: "11 2-17 * * 0,6"          # every hour, 7:41 am to 10:41 pm IST, weekends
+    - cron: "41 2-17 * * 0,6"          # every hour, 7:41 am to 10:41 pm IST, weekends
   workflow_dispatch:
   push:
     branches: [main]
