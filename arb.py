@@ -40,7 +40,11 @@ def one_day(d):
     exp = sorted({x for v in S.values() for x in v})
     if len(S) < 100 or len(exp) < 2:
         raise RuntimeError("futures file has a new shape")
+    def mean(rows):
+        w = sum(r[1] for r in rows)
+        return round(sum(r[0] * r[1] for r in rows) / w, 3) if w else None
     def gap(x, base):
+        """Only stocks whose future costs more than the share count. A fund does not sell a future at a discount: it leaves that stock."""
         rows = []
         for s, v in S.items():
             if x in v and v[x][0] and v[x][2] and (base is None or base in v and v[base][0]):
@@ -48,13 +52,13 @@ def one_day(d):
                 g = (v[x][0] / under - 1) * 100
                 if abs(g) < 6:  # a wider gap is a split, a merger or a stale price
                     rows.append((g, v[x][3], s))
-        w = sum(r[1] for r in rows)
-        return round(sum(r[0] * r[1] for r in rows) / w, 3) if w else None, rows
+        return mean([r for r in rows if r[0] > 0]), rows
     near, rows = gap(exp[0], None)
     nxt, more = gap(exp[1], None)
-    roll, _ = gap(exp[1], exp[0])
-    shut = [(v[exp[1]][4], v[exp[1]][3]) for v in S.values() if exp[1] in v and v[exp[1]][4] is not None and abs(v[exp[1]][4]) < 6]
-    at_close = round(sum(g * w for g, w in shut) / sum(w for g, w in shut), 3)  # the next month at closing prices, as fund houses quote it on expiry day
+    roll, rolls = gap(exp[1], exp[0])
+    under = sum(r[1] for r in rolls if r[0] <= 0) / (sum(r[1] for r in rolls) or 1) * 100
+    # The next month at closing prices, as fund houses quote it on expiry day.
+    at_close = mean([(v[exp[1]][4], v[exp[1]][3]) for v in S.values() if exp[1] in v and v[exp[1]][4] and 0 < v[exp[1]][4] < 6])
     value = [round(sum(v[x][3] for v in S.values() if x in v)) for x in exp[:3]]
     left = lambda x: (dt.date.fromisoformat(x) - d).days
     use, x = (rows, exp[0]) if left(exp[0]) >= 7 else (more, exp[1])
@@ -64,7 +68,7 @@ def one_day(d):
         r = {k.strip(): (v or "").strip() for k, v in r.items() if k}
         if r.get("Client Type") in ("Client", "DII", "FII", "Pro"):
             who[r["Client Type"]] = [int(num(r["Future Stock Long"])), int(num(r["Future Stock Short"]))]
-    row = dict(e=exp[:2], near=near, next=nxt, roll=roll, oi=value, who=who, n=len(rows), close=at_close, nifty=nifty, all=[round(every.get(x, 0)) for x in sorted(every)[:3]])
+    row = dict(e=exp[:2], near=near, next=nxt, roll=roll, oi=value, who=who, n=len(rows), close=at_close, under=round(under), nifty=nifty, all=[round(every.get(x, 0)) for x in sorted(every)[:3]])
     return row, dict(x=x, days=left(x), wide=[[r[2], round(r[0], 2), round(r[1])] for r in big[::-1][:10]], thin=[[r[2], round(r[0], 2), round(r[1])] for r in big[:10]])
 
 def spreads():
@@ -112,7 +116,7 @@ def spreads():
             z = H["days"][x]
             nxt = z["e"][1]
             A["expiry"].append(dict(x=x, to=nxt, roll=round(sum(r) / len(r), 3), days=(dt.date.fromisoformat(nxt) - dt.date.fromisoformat(x)).days,
-                                    moved=round(sum(z["oi"][1:]) / sum(z["oi"]) * 100), all=round(sum(z["all"][1:]) / sum(z["all"]) * 100), oi=sum(z["oi"][1:]), close=z["close"],
+                                    moved=round(sum(z["oi"][1:]) / sum(z["oi"]) * 100), all=round(sum(z["all"][1:]) / sum(z["all"]) * 100), oi=sum(z["oi"][1:]), close=z["close"], under=z["under"],
                                     nifty=round((z["nifty"] / last_nifty - 1) * 100, 2) if last_nifty and z["nifty"] else None, who=z["who"]))
             last_nifty = z["nifty"]
     return f"ok, {len(H['days'])} days, {got} fetched, {len(A['expiry'])} expiries" + (f", {bad} refused" if bad else "")
