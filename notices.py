@@ -41,7 +41,8 @@ def people(s):
 
 def article(n):
     page = get(n["url"], timeout=30).decode("utf-8", "replace")
-    body = next((j["articleBody"] for j in (loads(x) for x in re.findall(r'<script[^>]+ld\+json[^>]*>(.*?)</script>', page, re.S)) if j and j.get("articleBody")), "")
+    m = re.search(r'"articleBody":\s*("(?:[^"\\]|\\.)*")', page, re.S)
+    body = json.loads(m[1], strict=False) if m else ""
     if not body:
         raise ValueError("no text")
     first = clean(html.unescape(re.split(r"\n\s*\n", body.strip())[0]))
@@ -66,13 +67,6 @@ def article(n):
     name = m[1] if m else n["rows"][0][0] if n.get("rows") else ""
     if name:
         n["amc"] = house(name)
-
-def loads(s):
-    try:
-        j = json.loads(s, strict=False)
-        return j if isinstance(j, dict) else None
-    except ValueError:
-        return None
 
 @every(1)
 def notices():

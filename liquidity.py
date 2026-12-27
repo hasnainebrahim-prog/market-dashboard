@@ -82,10 +82,9 @@ def result(L, title, t, i):
 
 def call(L, title, t, i):
     kind = "VRRR" if re.search(r"VRRR|Reverse", title) else "VRR"
-    m = re.search(N + r" (\d+) (\d{1,2}:\d\d ?[AP]M to \d{1,2}:\d\d ?[AP]M) " + DATE, t)
+    m = re.search(N + r" (\d+) (\d{1,2}[:.]\d\d ?(?:[AP]M|Noon) to \d{1,2}[:.]\d\d ?(?:[AP]M|Noon)) " + DATE, t)
     d = re.search(DATE, title) or re.search(r"auction on [A-Z][a-z]+, " + DATE, t)
-    amount, tenor = m[1].split(",")[0:], m[2]
-    L["calls"][i] = dict(k=kind, d=when(d[1]), t=int(tenor), n=num(re.sub(r"^\d (?=\d)", "", m[1])), w=m[3], back=when(m[4]), id=i)
+    L["calls"][i] = dict(k=kind, d=when(d[1]), t=int(m[2]), n=num(m[1]), w=m[3], back=when(m[4]), id=i)
 
 def bond(L, title, t, i):
     buy = bool(re.search("purchase", title + t[:400], re.I))
