@@ -2,7 +2,7 @@
 Each source is independent: if one fails, its last good values (and their dates) stay."""
 import csv, datetime as dt, email.utils, html, io, json, re, sys, urllib.error, xml.etree.ElementTree as ET
 from common import D, PATH, Q, add_quote, fred_csv, get, newer, nice, now, put
-import auto, deep, funds
+import auto, deep, funds, liquidity, notices
 
 status = {}
 
@@ -183,7 +183,7 @@ def lead():
         f" Next big event: {e['e']} ({e['k']}), {nice(dt.date.fromisoformat(e['d']))}." if e else "")
     D.pop("leadAt", None)
 
-SOURCES = (fx, fred, cboe, treasury, nse, flows, metals, news) + deep.SOURCES + funds.SOURCES + auto.SOURCES + (auto.merge, auto.health)
+SOURCES = (fx, fred, cboe, treasury, nse, flows, metals, news) + deep.SOURCES + funds.SOURCES + liquidity.SOURCES + notices.SOURCES + auto.SOURCES + (auto.merge, auto.health)
 if __name__ == "__main__":
     for f in SOURCES:
         try:

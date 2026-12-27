@@ -271,6 +271,8 @@ def health():
     daily("Fund rankings", R.get("date"), 6, "Automatic", "Worked out from AMFI’s NAV files")
     daily("SIF returns", D.get("sif", {}).get("date"), 6, "Automatic", "AMFI")
     daily("SEBI filings", max((f["d"] for f in D.get("filings", [])), default=None), 14, "Automatic")
+    daily("RBI liquidity and auctions", max(D.get("liq", {}).get("days", {}), default=None), 5, "Automatic", "RBI press releases")
+    daily("Scheme changes", max((n["d"] for n in D.get("notices", [])), default=None), 10, "Automatic", "Value Research, from the AMCs’ addenda")
     month("Industry flows and NFO collections", max(D.get("amfi", {}), default=None), 11, "Automatic", note="AMFI, about the 10th")
     month("SIP money", max(D.get("sip", {}), default=None), 11, "Automatic", note="AMFI, about the 10th")
     month("SIF assets and flows", max(D.get("sif", {}).get("months", {}), default=None), 13, "Automatic", note="AMFI")
