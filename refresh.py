@@ -1,6 +1,6 @@
 """Refresh site/data.json from free public sources. Standard library only, no keys.
 Each source is independent: if one fails, its last good values (and their dates) stay."""
-import csv, datetime as dt, email.utils, html, io, json, re, sys, urllib.error, urllib.request, xml.etree.ElementTree as ET
+import csv, datetime as dt, email.utils, html, io, json, re, sys, urllib.error, urllib.request, xml.etree.ElementTree as ET, zipfile
 
 PATH = "site/data.json"
 UA = {"User-Agent": "market-dashboard/1.0 (personal feed reader)"}
@@ -43,7 +43,13 @@ def fred():
     start = (now - dt.timedelta(days=30)).date()
     ids = {"SP500": "S&P 500", "DJIA": "Dow Jones", "NASDAQCOM": "Nasdaq", "VIXCLS": "VIX", "NIKKEI225": "Nikkei 225", "DCOILBRENTEU": "Brent crude", "DCOILWTICO": "WTI crude"}
     # FRED stalls on a custom User-Agent, so this one call uses Python's own.
-    rows = csv.DictReader(io.StringIO(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={','.join(ids)}&cosd={start}", {}).decode()))
+    raw = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={','.join(ids)}&cosd={start}", {})
+    if raw[:2] == b"PK":  # series with different calendars come back as a zip, one file per calendar
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        texts = [z.read(n).decode() for n in z.namelist() if n.endswith(".csv")]
+    else:
+        texts = [raw.decode()]
+    rows = [r for t in texts for r in csv.DictReader(io.StringIO(t)) if r.get("observation_date")]
     data = {k: [] for k in ids}
     for r in rows:
         d = dt.date.fromisoformat(r["observation_date"])
@@ -123,12 +129,13 @@ FEEDS = [("RBI", "https://www.rbi.org.in/pressreleases_rss.xml", "Rates & bonds"
          ("New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml", "US & global"),
          ("Guardian", "https://www.theguardian.com/business/economics/rss", "US & global"),
          ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "World")]
+ABROAD = r"wall street|nikkei|us (stock )?markets?\b|us stocks|\btrump\b|em stocks|asian (stocks|markets|shares)|european (stocks|shares)|s&p 500|nasdaq"
 RATES = r"repo rate|rate (hike|cut|rise|decision|hold)|interest rates?|\bmpc\b|\bfomc\b|federal reserve|\bfed\b|\becb\b|\bboj\b|bank of (japan|england)|monetary policy|\bbonds?\b|bond yields?|treasury yields?|treasuries|g-secs?|\bgilts?\b|inflation|\bcpi\b|\bwpi\b|\bpce\b|banking (system )?liquidity|\brbi\b"
 FUNDS = r"mutual funds?|\bsips?\b|\bamfi\b|\bnfos?\b|\bamcs?\b|fund house|equity funds?|debt funds?|\betfs?\b"
 COMM = r"crude|\boil\b|brent|opec|gold (price|demand|import|reserve|rebound|rise|fall|steady)|\bgold\b.*(ounce|\$)|silver price|copper|\brupee\b|dollar index|forex|bitcoin|natural gas|hormuz"
 BIG = r"\brbi\b.*(rate|repo|policy|liquidity|bulletin)|\bmpc\b|\bfomc\b|\bfed\b|rate (hike|cut|decision)|sensex|nifty (ends|falls|rises|drops|jumps|slips|closes)|\bgdp\b|\bcpi\b|inflation|tariffs?|sanctions?|ceasefire|hormuz|\bopec\b|trade (deal|truce|pact)|\bfta\b|\bfpis?\b|\bfiis?\b|union budget|forex reserves|wall street|s&p 500|bond yields?|fiscal deficit"
 MKT = r"\b(oil|trade|econom\w*|tariffs?|sanctions?|markets?|ceasefire|china|opec|banks?|energy|exports?|hormuz|inflation|jobs|stocks|chips?|fed|recession|debt|tankers?)\b"
-JUNK = r"horoscope|stocks? (to|for)\b|penny stocks?|share price|target price|price target|multibagger|buy or sell|prediction|live updates|photos?:|quiz|recipe|cricket|football|pickleball|auction|money market operations|penalty|personal finance|how to|dividend|gold rate|recruitment|do you own|experts? (say|see|pick|forecast|decode)|could outperform|check |top \d+|\d+ (stocks|shares|others|things)|best |worst |vs\.? |statistical supplement|reserve money|scheme for|gmp|draft papers|opinion|what it means for you|in the matter of|appeal no|order in respect|recovery"
+JUNK = r"horoscope|stocks? (to|for)\b|penny stocks?|share price|target price|price target|multibagger|buy or sell|prediction|live updates|photos?:|quiz|recipe|cricket|football|pickleball|auction|money market operations|penalty|personal finance|how to|dividend|gold rate|recruitment|do you own|experts? (say|see|pick|forecast|decode)|could outperform|check |top \d+|\d+ (stocks|shares|others|things)|best |worst |vs\.? |statistical supplement|reserve money|scheme for|gmp|draft papers|opinion|what it means for you|in the matter of|appeal no|order in respect|recovery|outlook 20\d\d|20\d\d outlook|may rebound|these \d+|\d+ (other|equity|international|experts|ways|mutual)|among \d+|year-old|annualised|planning your|richest|have you invested|top play|in 20\d\d, says"
 clean = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(s or "")))).strip()
 words = lambda s: {w for w in re.findall(r"[a-z0-9]{3,}", s.lower())} - {"the", "and", "for", "with", "from", "after", "says", "that", "amid", "over"}
 
@@ -156,9 +163,9 @@ def parse(xml, src, tag):
         b = clean(f.get("description") or f.get("summary"))
         b = b if len(b) <= 320 else b[:320].rsplit(" ", 1)[0] + "…"
         low = h.lower()
-        if re.search(JUNK, low) or (tag in ("World", "US & global") and src != "CNBC" and not re.search(MKT, low)):
+        if re.search(JUNK, low) or (tag in ("World", "US & global") and not re.search(MKT, low)):
             continue
-        g = "Mutual funds" if re.search(FUNDS, low) else "Rates & bonds" if re.search(RATES, low) else "Commodities & FX" if re.search(COMM, low) else "US & global" if tag == "World" else tag
+        g = "Mutual funds" if re.search(FUNDS, low) else "Rates & bonds" if re.search(RATES, low) else "Commodities & FX" if re.search(COMM, low) else "US & global" if tag == "World" or (tag == "India" and re.search(ABROAD, low)) else tag
         if tag == "Mutual funds" and g == tag and not re.search(FUNDS, low):
             g = "India"
         out.append(dict(tag=g, h=h, b="" if b == h else b, src=src, url=u, t=t))
