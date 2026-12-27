@@ -1,0 +1,12 @@
+name: probe
+on: {push: {branches: [probe]}}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip -q install xlrd==2.0.1
+          time python3 refresh.py
+          echo; echo "@@B64"; gzip -9c site/data.json | base64 -w 4000; echo "@@END"
