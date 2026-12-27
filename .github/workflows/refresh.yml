@@ -19,6 +19,7 @@ jobs:
         with: {path: state, key: "data-${{ github.run_id }}", restore-keys: data-}
       - run: |
           if [ -f state/data.json ]; then cp state/data.json site/data.json; fi
+          pip -q install xlrd==2.0.1
           python3 refresh.py
           mkdir -p state && cp site/data.json state/data.json
       - uses: actions/configure-pages@v5

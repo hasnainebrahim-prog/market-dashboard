@@ -1,0 +1,256 @@
+{
+ "_about": "Figures typed in by hand because no free source refreshes them. Edit here; every refresh reads this file.",
+ "events": [
+  {
+   "d": "2026-12-28",
+   "t": "16:00",
+   "k": "India",
+   "e": "Industrial production, November",
+   "note": "Forecast 5.5%",
+   "imp": 2
+  },
+  {
+   "d": "2026-12-28",
+   "t": "19:00",
+   "k": "US",
+   "e": "Goods trade balance, November",
+   "note": "Forecast -$148bn",
+   "imp": 1
+  },
+  {
+   "d": "2026-12-30",
+   "t": "20:15",
+   "k": "US",
+   "e": "Chicago PMI, December",
+   "note": "Forecast 55.9, prior 57.4",
+   "imp": 1
+  },
+  {
+   "d": "2026-12-31",
+   "t": "00:30",
+   "k": "US",
+   "e": "Fed minutes, 8 to 9 December meeting",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2026-12-31",
+   "t": "07:00",
+   "k": "China",
+   "e": "Official manufacturing PMI, December",
+   "note": "Forecast 49.5, prior 49.4",
+   "imp": 2
+  },
+  {
+   "d": "2026-12-31",
+   "t": "",
+   "k": "India",
+   "e": "Fiscal deficit, November",
+   "note": "",
+   "imp": 1
+  },
+  {
+   "d": "2026-12-31",
+   "t": "19:00",
+   "k": "US",
+   "e": "Weekly jobless claims",
+   "note": "",
+   "imp": 1
+  },
+  {
+   "d": "2027-01-01",
+   "t": "",
+   "k": "India",
+   "e": "December auto sales begin",
+   "note": "US and European markets closed",
+   "imp": 1
+  },
+  {
+   "d": "2027-01-05",
+   "t": "20:30",
+   "k": "US",
+   "e": "Job openings (JOLTS), November",
+   "note": "",
+   "imp": 1
+  },
+  {
+   "d": "2027-01-07",
+   "t": "16:00",
+   "k": "India",
+   "e": "GDP, first advance estimate for 2026-27",
+   "note": "",
+   "imp": 2
+  },
+  {
+   "d": "2027-01-08",
+   "t": "19:00",
+   "k": "US",
+   "e": "Jobs report, December",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-01-12",
+   "t": "16:00",
+   "k": "India",
+   "e": "Consumer inflation, December",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-01-13",
+   "t": "19:00",
+   "k": "US",
+   "e": "Consumer inflation, December",
+   "note": "",
+   "imp": 3
+  },
+  {
+   "d": "2027-01-22",
+   "t": "",
+   "k": "Japan",
+   "e": "Bank of Japan rate decision",
+   "note": "Rate now 1.50%",
+   "imp": 3
+  },
+  {
+   "d": "2027-01-28",
+   "t": "00:30",
+   "k": "US",
+   "e": "Fed rate decision",
+   "note": "Rate now 4.00 to 4.25%",
+   "imp": 3
+  },
+  {
+   "d": "2027-02-04",
+   "t": "17:30",
+   "k": "UK",
+   "e": "Bank of England rate decision",
+   "note": "Rate now 4.00%",
+   "imp": 2
+  },
+  {
+   "d": "2027-02-04",
+   "t": "18:45",
+   "k": "Euro area",
+   "e": "ECB rate decision",
+   "note": "Deposit rate now 2.75%",
+   "imp": 3
+  },
+  {
+   "d": "2027-02-05",
+   "t": "10:00",
+   "k": "India",
+   "e": "RBI policy decision",
+   "note": "Repo rate now 6.00%",
+   "imp": 3
+  }
+ ],
+ "sip": {
+  "Jan 2026": 31002,
+  "Feb 2026": 29845,
+  "Mar 2026": 32087,
+  "Apr 2026": 31115,
+  "May 2026": 30954,
+  "Jun 2026": 31781,
+  "Jul 2026": 31961,
+  "Aug 2026": 32297,
+  "Sep 2026": 32490,
+  "Oct 2026": 32160,
+  "Nov 2026": 31965
+ },
+ "india": {
+  "asof": "14 Dec 2026",
+  "cpi": [
+   [
+    "2026-01-01",
+    2.74
+   ],
+   [
+    "2026-02-01",
+    3.21
+   ],
+   [
+    "2026-03-01",
+    3.4
+   ],
+   [
+    "2026-04-01",
+    3.48
+   ],
+   [
+    "2026-05-01",
+    3.93
+   ],
+   [
+    "2026-06-01",
+    4.38
+   ],
+   [
+    "2026-07-01",
+    4.45
+   ],
+   [
+    "2026-08-01",
+    4.83
+   ],
+   [
+    "2026-09-01",
+    5.54
+   ],
+   [
+    "2026-10-01",
+    6.09
+   ],
+   [
+    "2026-11-01",
+    6.17
+   ]
+  ],
+  "cpiurl": "https://pib.gov.in/PressReleasePage.aspx?PRID=2349348",
+  "tiles": [
+   [
+    "Food inflation",
+    "9.04%",
+    "November",
+    "https://pib.gov.in/PressReleasePage.aspx?PRID=2349348"
+   ],
+   [
+    "Wholesale inflation",
+    "11.92%",
+    "November",
+    "https://www.businesstoday.in/india/story/indias-wholesale-inflation-eases-to-11-92-in-november-why-fuel-and-power-remain-a-concern-573067-2026-12-14"
+   ],
+   [
+    "Industrial output",
+    "+13.2%",
+    "October, year on year",
+    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
+   ],
+   [
+    "Manufacturing PMI",
+    "56.5",
+    "December, first estimate",
+    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
+   ],
+   [
+    "Services PMI",
+    "57.6",
+    "December, first estimate",
+    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
+   ],
+   [
+    "GST collected",
+    "₹2.17 lakh cr",
+    "November, +27.2%",
+    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
+   ],
+   [
+    "Goods trade deficit",
+    "$49.6bn",
+    "November, a record",
+    "https://www.grantthornton.in/en/insights/thought-leadership/india-economic-insights-dashboard/"
+   ]
+  ]
+ }
+}

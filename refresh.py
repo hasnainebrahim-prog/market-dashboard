@@ -1,62 +1,25 @@
-"""Refresh site/data.json from free public sources. Standard library only, no keys.
+"""Refresh site/data.json from free public sources, with no keys.
 Each source is independent: if one fails, its last good values (and their dates) stay."""
-import csv, datetime as dt, email.utils, html, io, json, re, sys, urllib.error, urllib.request, xml.etree.ElementTree as ET, zipfile
+import csv, datetime as dt, email.utils, html, io, json, re, sys, urllib.error, xml.etree.ElementTree as ET
+from common import D, PATH, Q, add_quote, fred_csv, get, newer, nice, now, put
+import deep
 
-PATH = "site/data.json"
-UA = {"User-Agent": "market-dashboard/1.0 (personal feed reader)"}
-now = dt.datetime.now(dt.timezone.utc)
-D = json.load(open(PATH, encoding="utf-8"))
-Q = {q["n"]: q for q in D["quotes"]}
 status = {}
 
-def get(url, headers=UA):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as r:
-        return r.read()
-
-def nice(d):
-    return f"{d.day} {d:%b}"
-
-def put(name, series, src, url):
-    """series: [(date, value)] oldest first. Sets last, day and week change."""
-    if name not in Q or not series:
-        return
-    d, v = series[-1]
-    prev = series[-2][1] if len(series) > 1 else None
-    monday = d - dt.timedelta(days=d.weekday())
-    week = next((x for t, x in reversed(series) if t < monday), None)  # change since last week's close
-    pct = lambda a: round((v / a - 1) * 100, 2) if a else None
-    Q[name].update(v=round(v, 4), d=pct(prev), w=pct(week), date=nice(d), iso=d.isoformat(), src=src, url=url)
-
-def newer(name, d):
-    return d.isoformat() >= Q.get(name, {}).get("iso", D.get("seed", "2026-12-24"))
-
 def fx():
-    start = (now - dt.timedelta(days=35)).date()
-    j = json.loads(get(f"https://api.frankfurter.dev/v1/{start}..?base=USD&symbols=INR,EUR,GBP,JPY"))
+    start = (now - dt.timedelta(days=70)).date()
+    j = json.loads(get(f"https://api.frankfurter.dev/v1/{start}..?base=USD&symbols=INR,EUR,GBP,JPY,CNY,CHF,SGD,AUD"))
     days = sorted(j["rates"].items())
     day = lambda k: dt.date.fromisoformat(k)
-    for name, c, inv in [("USD/INR", "INR", 0), ("EUR/USD", "EUR", 1), ("GBP/USD", "GBP", 1), ("USD/JPY", "JPY", 0)]:
+    for name, c, inv in [("USD/INR", "INR", 0), ("EUR/USD", "EUR", 1), ("GBP/USD", "GBP", 1), ("USD/JPY", "JPY", 0), ("USD/CNY", "CNY", 0), ("USD/CHF", "CHF", 0), ("USD/SGD", "SGD", 0), ("AUD/USD", "AUD", 1)]:
+        add_quote("Currencies", name, 4, f"https://www.tradingview.com/symbols/{name.replace('/', '')}/")
         put(name, [(day(k), 1 / r[c] if inv else r[c]) for k, r in days], "ECB rates, Frankfurter", "https://frankfurter.dev")
     D["inr"] = [[k[5:], r["INR"]] for k, r in days]
 
 def fred():
-    start = (now - dt.timedelta(days=30)).date()
-    ids = {"SP500": "S&P 500", "DJIA": "Dow Jones", "NASDAQCOM": "Nasdaq", "VIXCLS": "VIX", "NIKKEI225": "Nikkei 225", "DCOILBRENTEU": "Brent crude", "DCOILWTICO": "WTI crude"}
-    # FRED stalls on a custom User-Agent, so this one call uses Python's own.
-    raw = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={','.join(ids)}&cosd={start}", {})
-    if raw[:2] == b"PK":  # series with different calendars come back as a zip, one file per calendar
-        z = zipfile.ZipFile(io.BytesIO(raw))
-        texts = [z.read(n).decode() for n in z.namelist() if n.endswith(".csv")]
-    else:
-        texts = [raw.decode()]
-    rows = [r for t in texts for r in csv.DictReader(io.StringIO(t)) if r.get("observation_date")]
-    data = {k: [] for k in ids}
-    for r in rows:
-        d = dt.date.fromisoformat(r["observation_date"])
-        if d >= start:
-            for k in ids:
-                if r.get(k) not in (None, "", "."):
-                    data[k].append((d, float(r[k])))
+    ids = {"SP500": "S&P 500", "DJIA": "Dow Jones", "NASDAQCOM": "Nasdaq", "VIXCLS": "VIX", "NIKKEI225": "Nikkei 225", "DCOILBRENTEU": "Brent crude", "DCOILWTICO": "WTI crude", "DHHNGSP": "Natural gas"}
+    add_quote("Commodities", "Natural gas", 2, "https://www.tradingview.com/symbols/NYMEX-NG1!/", "$")
+    data = fred_csv(ids, (now - dt.timedelta(days=75)).date())
     for k, name in ids.items():
         if data[k] and newer(name, data[k][-1][0]):
             put(name, data[k], "FRED", f"https://fred.stlouisfed.org/series/{k}")
@@ -64,7 +27,7 @@ def fred():
 def cboe():
     for sym, name in [("SPX", "S&P 500"), ("VIX", "VIX")]:
         url = f"https://cdn.cboe.com/api/global/us_indices/daily_prices/{sym}_History.csv"
-        rows = [r.split(",") for r in get(url).decode().strip().splitlines()[-15:]]
+        rows = [r.split(",") for r in get(url).decode().strip().splitlines()[-45:]]
         s = [(dt.datetime.strptime(r[0], "%m/%d/%Y").date(), float(r[-1])) for r in rows]
         if newer(name, s[-1][0]):
             put(name, s, "Cboe", "https://www.cboe.com/us/indices/")
@@ -76,13 +39,13 @@ def treasury():
         if len(rows) < 2:
             rows += csv.DictReader(io.StringIO(get(f"{base}daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv").decode()))
     new = [dict(n=n, v=float(rows[0][c]), bp=round((float(rows[0][c]) - float(rows[1][c])) * 100, 1), c="US", date=dt.datetime.strptime(rows[0]["Date"], "%m/%d/%Y").strftime("%-d %b"), src="US Treasury", url=base + "TextView?type=daily_treasury_yield_curve")
-           for n, c in [("3M", "3 Mo"), ("2Y", "2 Yr"), ("5Y", "5 Yr"), ("10Y", "10 Yr"), ("30Y", "30 Yr")]]
+           for n, c in [("3M", "3 Mo"), ("1Y", "1 Yr"), ("2Y", "2 Yr"), ("3Y", "3 Yr"), ("5Y", "5 Yr"), ("7Y", "7 Yr"), ("10Y", "10 Yr"), ("20Y", "20 Yr"), ("30Y", "30 Yr")]]
     D["yields"] = [y for y in D["yields"] if y["c"] != "US"] + new
 
 def flows():
     r = {x["category"][:3]: x for x in json.loads(get("https://www.nseindia.com/api/fiidiiTradeReact"))}
     d = nice(dt.datetime.strptime(r["DII"]["date"], "%d-%b-%Y"))
-    D["flows"] = ([f for f in D["flows"] if f[0] != d] + [[d, float(r["FII"]["netValue"]), float(r["DII"]["netValue"])]])[-5:]
+    D["flows"] = ([f for f in D["flows"] if f[0] != d] + [[d, float(r["FII"]["netValue"]), float(r["DII"]["netValue"])]])[-20:]
 
 def nse():
     names = {"Nifty 50": "Nifty 50", "Nifty Bank": "Bank Nifty", "NIFTY Midcap 150": "Midcap 150", "NIFTY Smallcap 250": "Smallcap 250", "India VIX": "India VIX"}
@@ -106,11 +69,13 @@ def nse():
             Q[n].update(v=v, d=float(r["Change(%)"]), w=round((v / float(p["Closing Index Value"]) - 1) * 100, 2) if p else None, date=nice(d), iso=d.isoformat(), src="NSE", url="https://www.nseindia.com/all-reports")
 
 def metals():
-    for sym, name in [("XAU", "Gold"), ("XAG", "Silver"), ("BTC", "Bitcoin")]:
+    add_quote("Commodities", "Copper", 2, "https://www.tradingview.com/symbols/COMEX-HG1!/", "$")
+    add_quote("Commodities", "Platinum", 2, "https://www.tradingview.com/symbols/PLATINUM/", "$")
+    for sym, name in [("XAU", "Gold"), ("XAG", "Silver"), ("HG", "Copper"), ("XPT", "Platinum"), ("BTC", "Bitcoin")]:
         v = float(json.loads(get(f"https://api.gold-api.com/price/{sym}"))["price"])
         hist = D.setdefault("hist", {}).setdefault(name, {})
         hist[now.date().isoformat()] = v
-        for k in sorted(hist)[:-12]:
+        for k in sorted(hist)[:-45]:
             del hist[k]
         put(name, [(dt.date.fromisoformat(k), x) for k, x in sorted(hist.items())], "gold-api.com", "https://gold-api.com")
 
@@ -135,7 +100,7 @@ FUNDS = r"mutual funds?|\bsips?\b|\bamfi\b|\bnfos?\b|\bamcs?\b|fund house|equity
 COMM = r"crude|\boil\b|brent|opec|gold (price|demand|import|reserve|rebound|rise|fall|steady)|\bgold\b.*(ounce|\$)|silver price|copper|\brupee\b|dollar index|forex|bitcoin|natural gas|hormuz"
 BIG = r"\brbi\b.*(rate|repo|policy|liquidity|bulletin)|\bmpc\b|\bfomc\b|\bfed\b|rate (hike|cut|decision)|sensex|nifty (ends|falls|rises|drops|jumps|slips|closes)|\bgdp\b|\bcpi\b|inflation|tariffs?|sanctions?|ceasefire|hormuz|\bopec\b|trade (deal|truce|pact)|\bfta\b|\bfpis?\b|\bfiis?\b|union budget|forex reserves|wall street|s&p 500|bond yields?|fiscal deficit"
 MKT = r"\b(oil|trade|econom\w*|tariffs?|sanctions?|markets?|ceasefire|china|opec|banks?|energy|exports?|hormuz|inflation|jobs|stocks|chips?|fed|recession|debt|tankers?)\b"
-JUNK = r"horoscope|stocks? (to|for)\b|penny stocks?|share price|target price|price target|multibagger|buy or sell|prediction|live updates|photos?:|quiz|recipe|cricket|football|pickleball|auction|money market operations|penalty|personal finance|how to|dividend|gold rate|recruitment|do you own|experts? (say|see|pick|forecast|decode)|could outperform|check |top \d+|\d+ (stocks|shares|others|things)|best |worst |vs\.? |statistical supplement|reserve money|scheme for|gmp|draft papers|opinion|what it means for you|in the matter of|appeal no|order in respect|recovery|outlook 20\d\d|20\d\d outlook|may rebound|these \d+|\d+ (other|equity|international|experts|ways|mutual)|among \d+|year-old|annualised|planning your|richest|have you invested|top play|in 20\d\d, says"
+JUNK = r"upside|still bullish|horoscope|stocks? (to|for)\b|penny stocks?|share price|target price|price target|multibagger|buy or sell|prediction|live updates|photos?:|quiz|recipe|cricket|football|pickleball|auction|money market operations|penalty|personal finance|how to|dividend|gold rate|recruitment|do you own|experts? (say|see|pick|forecast|decode)|could outperform|check |top \d+|\d+ (stocks|shares|others|things)|best |worst |vs\.? |statistical supplement|reserve money|scheme for|gmp|draft papers|opinion|what it means for you|in the matter of|appeal no|order in respect|recovery|outlook 20\d\d|20\d\d outlook|may rebound|these \d+|\d+ (other|equity|international|experts|ways|mutual)|among \d+|year-old|annualised|planning your|richest|have you invested|top play|in 20\d\d, says"
 clean = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(s or "")))).strip()
 words = lambda s: {w for w in re.findall(r"[a-z0-9]{3,}", s.lower())} - {"the", "and", "for", "with", "from", "after", "says", "that", "amid", "over"}
 
@@ -207,6 +172,13 @@ def news():
     D["news"] = [dict(imp=3 if n < 3 else 2 if n < len(top) else 1, tag=i["tag"], date=i["t"].astimezone(dt.timezone(dt.timedelta(hours=5.5))).isoformat(timespec="minutes"),
                       h=i["h"], b=i["b"], why="", src=i["src"], url=i["url"]) for n, i in enumerate(order)]
 
+def manual():
+    """Hand-typed figures win over the carried-over copy, so an edit to manual.json shows at the next refresh."""
+    m = json.load(open("manual.json", encoding="utf-8"))
+    D["events"], D["india"] = m["events"], m["india"]
+    M = D.get("amfi", {})
+    D["mf"] = [[k, M.get(f"{dt.datetime.strptime(k, '%b %Y'):%Y-%m}", {}).get("aum"), v] for k, v in m["sip"].items()]
+
 def lead():
     """The line at the top of the page, built from the numbers so it cannot go stale."""
     def move(n, label):
@@ -218,12 +190,11 @@ def lead():
         f" Next big event: {e['e']} ({e['k']}), {nice(dt.date.fromisoformat(e['d']))}." if e else "")
     D.pop("leadAt", None)
 
-SOURCES = (fx, fred, cboe, treasury, nse, flows, metals, news)
+SOURCES = (fx, fred, cboe, treasury, nse, flows, metals, news) + deep.SOURCES + (manual,)
 if __name__ == "__main__":
     for f in SOURCES:
         try:
-            f()
-            status[f.__name__] = "ok"
+            status[f.__name__] = f() or "ok"
         except Exception as e:
             status[f.__name__] = f"failed: {e}"[:120]
     for k, v in status.items():
@@ -232,9 +203,6 @@ if __name__ == "__main__":
         sys.exit("every source failed; data.json left as it was")
     lead()
     D["at"] = now.isoformat(timespec="seconds").replace("+00:00", "Z")
-    for y in D["yields"]:
-        if y["c"] == "India":
-            y.setdefault("date", "24 Dec")  # typed in by hand: no free source has been found
     json.dump(D, open(PATH, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     # A small file for the iPhone widget. Its rows hold about 85 letters, so longer headlines stay on the page.
     ist = (now + dt.timedelta(hours=5.5)).strftime("%Y-%m-%d %H:%M")
