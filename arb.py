@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from common import D, get, today
 from deep import NSE, num
 
-HELD, DAYS, BUDGET = "state/arb.json", 135, 80  # trading days kept, seconds for one run
+HELD, DAYS, BUDGET = "state/arb.json", 290, 75  # trading days kept, seconds for one run
 
 def fetch(url):
     """NSE refuses a request now and then, so try three times."""
@@ -26,13 +26,17 @@ def one_day(d):
         r = {k.strip(): (v or "").strip() for k, v in r.items() if k}
         if r.get("SERIES") == "EQ":
             cash[r["SYMBOL"]] = num(r["AVG_PRICE"])
-    S = {}
+    S, every, nifty = {}, {}, None
     for r in csv.DictReader(io.TextIOWrapper(z.open(z.namelist()[0]), "utf-8")):
         spot = cash.get(r["TckrSymb"])
+        if r["FinInstrmTp"] in ("STF", "IDF"):  # open positions in all futures, for the market-wide rollover
+            every[r["XpryDt"]] = every.get(r["XpryDt"], 0) + (num(r["OpnIntrst"]) or 0) * (num(r["SttlmPric"]) or 0) / 1e7
+        if r["FinInstrmTp"] == "IDF" and r["TckrSymb"] == "NIFTY":
+            nifty = num(r["UndrlygPric"])
         if r["FinInstrmTp"] == "STF" and spot:
             settle, oi, lots, lot = (num(r[k]) or 0 for k in ("SttlmPric", "OpnIntrst", "TtlTradgVol", "NewBrdLotQty"))
             fut = num(r["TtlTrfVal"]) / lots / lot if lots and lot else None  # the day's average price; none if it did not trade
-            S.setdefault(r["TckrSymb"], {})[r["XpryDt"]] = (fut, spot, oi, oi * settle / 1e7)
+            S.setdefault(r["TckrSymb"], {})[r["XpryDt"]] = (fut, spot, oi, oi * settle / 1e7, (settle / num(r["UndrlygPric"]) - 1) * 100 if num(r["UndrlygPric"]) else None)
     exp = sorted({x for v in S.values() for x in v})
     if len(S) < 100 or len(exp) < 2:
         raise RuntimeError("futures file has a new shape")
@@ -49,6 +53,8 @@ def one_day(d):
     near, rows = gap(exp[0], None)
     nxt, more = gap(exp[1], None)
     roll, _ = gap(exp[1], exp[0])
+    shut = [(v[exp[1]][4], v[exp[1]][3]) for v in S.values() if exp[1] in v and v[exp[1]][4] is not None and abs(v[exp[1]][4]) < 6]
+    at_close = round(sum(g * w for g, w in shut) / sum(w for g, w in shut), 3)  # the next month at closing prices, as fund houses quote it on expiry day
     value = [round(sum(v[x][3] for v in S.values() if x in v)) for x in exp[:3]]
     left = lambda x: (dt.date.fromisoformat(x) - d).days
     use, x = (rows, exp[0]) if left(exp[0]) >= 7 else (more, exp[1])
@@ -58,7 +64,7 @@ def one_day(d):
         r = {k.strip(): (v or "").strip() for k, v in r.items() if k}
         if r.get("Client Type") in ("Client", "DII", "FII", "Pro"):
             who[r["Client Type"]] = [int(num(r["Future Stock Long"])), int(num(r["Future Stock Short"]))]
-    row = dict(e=exp[:2], near=near, next=nxt, roll=roll, oi=value, who=who, n=len(rows))
+    row = dict(e=exp[:2], near=near, next=nxt, roll=roll, oi=value, who=who, n=len(rows), close=at_close, nifty=nifty, all=[round(every.get(x, 0)) for x in sorted(every)[:3]])
     return row, dict(x=x, days=left(x), wide=[[r[2], round(r[0], 2), round(r[1])] for r in big[::-1][:10]], thin=[[r[2], round(r[0], 2), round(r[1])] for r in big[:10]])
 
 def spreads():
@@ -98,7 +104,7 @@ def spreads():
     A["days"] = H["days"]
     # What funds got as they moved from one contract to the next: the last five trading days before each expiry.
     A["expiry"] = []
-    ds = sorted(H["days"])
+    ds, last_nifty = sorted(H["days"]), None
     for x in sorted({H["days"][k]["e"][0] for k in ds}):
         w = [k for k in ds if H["days"][k]["e"][0] == x][-5:]
         r = [H["days"][k]["roll"] for k in w if H["days"][k]["roll"] is not None]
@@ -106,7 +112,9 @@ def spreads():
             z = H["days"][x]
             nxt = z["e"][1]
             A["expiry"].append(dict(x=x, to=nxt, roll=round(sum(r) / len(r), 3), days=(dt.date.fromisoformat(nxt) - dt.date.fromisoformat(x)).days,
-                                    moved=round(sum(z["oi"][1:]) / sum(z["oi"]) * 100), oi=sum(z["oi"]), who=z["who"]))
+                                    moved=round(sum(z["oi"][1:]) / sum(z["oi"]) * 100), all=round(sum(z["all"][1:]) / sum(z["all"]) * 100), oi=sum(z["oi"][1:]), close=z["close"],
+                                    nifty=round((z["nifty"] / last_nifty - 1) * 100, 2) if last_nifty and z["nifty"] else None, who=z["who"]))
+            last_nifty = z["nifty"]
     return f"ok, {len(H['days'])} days, {got} fetched, {len(A['expiry'])} expiries" + (f", {bad} refused" if bad else "")
 
 SOURCES = (spreads,)
