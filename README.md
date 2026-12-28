@@ -16,3 +16,7 @@ A free market and fund industry dashboard: https://hasnainebrahim-prog.github.io
 - Rolling returns: month-end NAVs from AMFI for ten years, regular plan, growth. Returns over 1, 3 and 5 years ending in each of the last 61 months. A fund needs 24 readings. The order is the average lead over the category's middle fund in the same periods.
 - Arbitrage spread: the day's average futures price against the day's average share price for each stock, weighted by the value of open positions. Only stocks whose future costs more count. Checked on 27 December 2026: open interest, rollovers and the market's move matched a fund house's published expiry figures for August and September, and the yearly roll spread was within 0.7 of a point in each of 11 months.
 - SIF launches: dates from AMFI's scheme summary documents (`SSD_S-<number>.pdf`), and from SIF360 where AMFI has none. Amounts from AMFI's monthly report.
+
+## Refresh times
+
+`next.yml` starts a refresh every 15 minutes on weekdays and hourly at weekends, because the timer in `refresh.yml` often starts hours late. It needs a 15-minute wait timer on the environment `every-15-minutes`. Without the timer it stops after one step. To pause it, disable the workflow "Start the next refresh" on the Actions tab.

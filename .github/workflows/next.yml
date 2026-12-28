@@ -1,0 +1,31 @@
+# GitHub's own timer starts late, sometimes by hours. So this waits 15 minutes, starts a refresh and then starts itself again.
+# The wait is the "Wait timer" of the environment "every-15-minutes" (Settings > Environments). Waiting there uses no machine.
+name: Start the next refresh
+on:
+  workflow_dispatch:
+  workflow_run:  # puts the chain back together if it ever breaks
+    workflows: [Refresh and publish]
+    types: [completed]
+permissions: {actions: write}
+concurrency: {group: next, cancel-in-progress: false}  # never two chains
+jobs:
+  next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: every-15-minutes
+    steps:
+      - env: {GH_TOKEN: "${{ github.token }}", R: "repos/${{ github.repository }}/actions"}
+        run: |
+          began=$(date -d "$(gh api $R/runs/${{ github.run_id }} --jq .created_at)" +%s)
+          if [ $(( $(date +%s) - began )) -lt 600 ]; then
+            echo "The environment has no wait timer of 15 minutes, so the chain stops here."; exit 0
+          fi
+          last=$(date -d "$(gh api "$R/workflows/refresh.yml/runs?per_page=1" --jq '.workflow_runs[0].created_at')" +%s)
+          age=$(( ($(date +%s) - last) / 60 ))
+          day=$(date -u +%u); hour=$(date -u +%-H)
+          gap=999999                                                               # nights: no refresh
+          if [ $day -le 5 ] && [ $hour -ge 1 ] && [ $hour -le 17 ]; then gap=10; fi  # weekdays, 6:30 am to 11:30 pm IST
+          if [ $day -ge 6 ] && [ $hour -ge 2 ] && [ $hour -le 17 ]; then gap=50; fi  # weekends, hourly
+          echo "Last refresh $age minutes ago, next one is due after $gap"
+          if [ $age -ge $gap ]; then gh api -X POST $R/workflows/refresh.yml/dispatches -f ref=main; fi
+          gh api -X POST $R/workflows/next.yml/dispatches -f ref=main
