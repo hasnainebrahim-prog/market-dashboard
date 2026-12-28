@@ -15,6 +15,7 @@ A free market and fund industry dashboard: https://hasnainebrahim-prog.github.io
 
 - Rolling returns: month-end NAVs from AMFI for ten years, regular plan, growth. Returns over 1, 3 and 5 years ending in each of the last 61 months. A fund needs 24 readings. The order is the average lead over the category's middle fund in the same periods.
 - Arbitrage spread: the day's average futures price against the day's average share price for each stock, weighted by the value of open positions. Only stocks whose future costs more count. Checked on 27 December 2026: open interest, rollovers and the market's move matched a fund house's published expiry figures for August and September, and the yearly roll spread was within 0.7 of a point in each of 11 months.
+- GIFT City funds (`gift.py`, twice a day): GLEIF's open register of legal entities (CC0) for each fund's IFSCA registration number, set-up date and manager; giftcityfunds.in's CSV (free to use with a link) for retail terms. `manual.json` → `gift` holds IFSCA's quarterly totals, offer dates and fund sizes. Update the totals when IFSCA's bulletin comes out, about two months after each quarter. Funds without an LEI are missing.
 - SIF launches: dates from AMFI's scheme summary documents (`SSD_S-<number>.pdf`), and from SIF360 where AMFI has none. Amounts from AMFI's monthly report.
 
 ## Refresh times

@@ -96,6 +96,8 @@ def gift():
 def join():
     """The funds of mutual fund houses and every retail fund, with their terms and what is typed in manual.json."""
     M, G = json.load(open("manual.json", encoding="utf-8")).get("gift", {}), D.get("gift", {})
+    for f in G.get("funds", []):  # a fund house may run one under another name
+        f["amc"] = f["amc"] or owner(f.get("by") or "-")
     rows = {same(f["n"]): dict(f) for f in G.get("funds", []) if f["amc"] or f["k"] == "Retail"}
     for x in M.get("funds", []):
         k = same(x["n"])

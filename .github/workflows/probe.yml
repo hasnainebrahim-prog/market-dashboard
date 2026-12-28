@@ -3,16 +3,10 @@ on: {push: {branches: [probe]}}
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with: {path: state, key: "probe-${{ github.run_id }}", restore-keys: probe-}
       - run: |
-          pip -q install xlrd==2.0.1 pypdf
-          echo "aW1wb3J0IHN5cyxqc29uLGd6aXAsYmFzZTY0OyBzeXMucGF0aC5pbnNlcnQoMCwnLicpCmltcG9ydCBnaWZ0LCBjb21tb24KcHJpbnQoZ2lmdC5naWZ0KCkpOyBwcmludChnaWZ0LmpvaW4oKSkKRz1jb21tb24uRFsnZ2lmdCddCmI9YmFzZTY0LmI2NGVuY29kZShnemlwLmNvbXByZXNzKGpzb24uZHVtcHMoRykuZW5jb2RlKCkpKS5kZWNvZGUoKQpwcmludCgnQEBCNjRnaWZ0Jyk7IFtwcmludChiW2k6aSs0MDAwXSkgZm9yIGkgaW4gcmFuZ2UoMCxsZW4oYiksNDAwMCldOyBwcmludCgnQEBFTkQnKQo=" | base64 -d > /tmp/x.py
-          python3 /tmp/x.py
-          if [ -f state/data.json ]; then cp state/data.json site/data.json; fi
-          time python3 refresh.py
-          cp site/data.json state/data.json
-          for f in data ranks moves rolling; do echo; echo "@@B64$f"; gzip -9c site/$f.json | base64 -w 4000; echo "@@END"; done
+          pip -q install xlrd==2.0.1 openpyxl
+          echo "aW1wb3J0IHVybGxpYi5yZXF1ZXN0LHVybGxpYi5wYXJzZSxyZSxodHRwLmNvb2tpZWphcixqc29uClVBPXsiVXNlci1BZ2VudCI6Im1hcmtldC1kYXNoYm9hcmQvMS4wIChwZXJzb25hbCBmZWVkIHJlYWRlcikifQpvcD11cmxsaWIucmVxdWVzdC5idWlsZF9vcGVuZXIodXJsbGliLnJlcXVlc3QuSFRUUENvb2tpZVByb2Nlc3NvcihodHRwLmNvb2tpZWphci5Db29raWVKYXIoKSkpCmRlZiBnKHUsZGF0YT1Ob25lLHQ9MjUsaD17fSk6CiAgICB0cnk6CiAgICAgICAgcj1vcC5vcGVuKHVybGxpYi5yZXF1ZXN0LlJlcXVlc3QodSxoZWFkZXJzPXsqKlVBLCoqaH0sZGF0YT1kYXRhKSx0aW1lb3V0PXQpO2I9ci5yZWFkKCk7cHJpbnQoJ0BAT0snLHIuc3RhdHVzLGxlbihiKSxyLmhlYWRlcnMuZ2V0KCdjb250ZW50LXR5cGUnKSx1WzoxNzBdKTtyZXR1cm4gYi5kZWNvZGUoJ3V0Zi04JywncmVwbGFjZScpCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICAgICAgeD0nJwogICAgICAgIHRyeTogeD1lLnJlYWQoKVs6MjAwXQogICAgICAgIGV4Y2VwdCBFeGNlcHRpb246IHBhc3MKICAgICAgICBwcmludCgnQEBOTycsc3RyKGUpWzo4MF0seCx1WzoxNzBdKTtyZXR1cm4gJycKZGVmIHR4dCh0KTogcmV0dXJuIHJlLnN1YihyJ1xzKycsJyAnLHJlLnN1YihyJzxbXj5dKz4nLCcgJyxyZS5zdWIocic8KHNjcmlwdHxzdHlsZSkuKj88L1wxPicsJyAnLHQsZmxhZ3M9cmUuUykpKQpvbmU9bGFtYmRhIHMsbj05MDA6cmUuc3ViKHInXHMrJywnICcscylbOm5dCmltcG9ydCBqc29uClM9J2h0dHBzOi8vaGFzbmFpbmVicmFoaW0tcHJvZy5naXRodWIuaW8vbWFya2V0LWRhc2hib2FyZC8nCmg9ZyhTKyc/dj0zJyk7IHByaW50KCdAQHBhZ2UnLCdnaWZ0Q2l0eScgaW4gaCwgJ3NpZkhvdXNlJyBpbiBoKQpHPWpzb24ubG9hZHMoZyhTKydkYXRhLmpzb24/dj0zJykpOyBSPUdbJ2dpZnQnXVsncm93cyddOyBwcmludCgnQEBkYXRhJyxHWydhdCddLGxlbihSKSxsZW4oR1snZ2lmdCddWydmdW5kcyddKSkKcHJpbnQoJ0BAa290YWsnLFsoclsnbiddLHJbJ2snXSxyWyd3YXknXSxyLmdldCgnbWFkZScpKSBmb3IgciBpbiBSIGlmIHJbJ2FtYyddLnN0YXJ0c3dpdGgoJ0tvdGFrJyldKQpwcmludCgnQEBjbnQnLGxlbih7clsnYW1jJ10gZm9yIHIgaW4gUn0pLHN1bShyWyd3YXknXT09J0luJyBmb3IgciBpbiBSKSxzdW0oclsnd2F5J109PSdPdXQnIGZvciByIGluIFIpLFsgKHN1bShyWydrJ109PSdSZXRhaWwnIGFuZCByWyd3YXknXT09dyBmb3IgciBpbiBSKSkgZm9yIHcgaW4gKCdJbicsJ091dCcsJycpXSkK" | base64 -d > x.py
+          python3 x.py
