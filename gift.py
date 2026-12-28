@@ -10,16 +10,17 @@ from deep import every, house
 API = "https://api.gleif.org/api/v1/lei-records"
 LIST = "https://giftcityfunds.in/gift-city-funds.csv"
 KINDS = {"RETAIL": "Retail", "AIF3": "Category III", "AIF2": "Category II", "AIF1": "Category I"}
-SHORT = {"absl": "Aditya Birla Sun Life", "parag": "PPFAS", "sbi": "SBI", "jioblackrock": "Jio BlackRock", "360": "360 ONE", "baroda": "Baroda BNP Paribas", "franklin": "Franklin Templeton", "icici": "ICICI Prudential", "iifl": "360 ONE"}
-NOT = r"(?i)^(quant (algo|trading)|motilal oswal alternative)"  # names that only look like a fund house's
-CAPS = "IFSC GIFT HDFC ABSL SBI DSP US ETF ITI FTSE CIO NJ IIFL AI SMC NR NX DT HBM ICICI BNP UTI LLP FOF II III IV VI VII VIII IX XI XII XIII USD EUR L/S S&P HSBC PGIM ESOF EWON SIHL IYP EA IE RE MNC PMS".split()
-FIX = {"Jioblackrock": "JioBlackRock", "Midcap": "Mid Cap", "Large & Mid Cap": "Large & Midcap", "Fund OF": "Fund of", "Artificial Intelligence": "AI", "Xtrackers": "X Trackers", "Giftcity": "GIFT City", "GIFT City City": "GIFT City", "BNP Paribas": "BNP Paribas"}
+SHORT = {"absl": "Aditya Birla Sun Life", "parag": "PPFAS", "sbi": "SBI", "jioblackrock": "Jio BlackRock", "360": "360 ONE", "baroda": "Baroda BNP Paribas", "franklin": "Franklin Templeton", "icici": "ICICI Prudential", "iifl": "360 ONE", "ashoka": "WhiteOak Capital", "nippon": "Nippon India", "alphagrep": "AlphaGrep", "ask": "ASK"}
+NOT = r"(?i)^(quant (algo|trading)|motilal oswal alternative|axis bank)"  # names that only look like a fund house's
+CAPS = set("IFSC GIFT HDFC ABSL SBI DSP US ETF ITI FTSE CIO NJ IIFL AI SMC NR NX DT HBM ICICI BNP UTI LLP FOF II III IV VI VII VIII IX XI XII XIII USD EUR ONE HSBC ESOF EWON SIHL IYP EA IE RE PE LP LGT LR AIF MSCI ESG SME SPV PIM UP IQ ABC SOIC CAPU".split())
+FIX = (("Jioblackrock", "JioBlackRock"), ("Midcap", "Mid Cap"), ("Large & Mid Cap", "Large & Midcap"), ("Artificial Intelligence", "AI"), ("Xtrackers", "X Trackers"), ("Giftcity", "GIFT City"), ("GIFT City Fund", "Gift City Fund"), ("Whiteoak", "WhiteOak"), ("Alphagrep", "AlphaGrep"), ("Algoquant", "AlgoQuant"), ("Valuequest", "ValueQuest"), ("Lichfl", "LICHFL"), ("Amc ", "AMC "), ("One Alts", "ONE Alts"))
 
 def tidy(n):
+    """A name in capitals, made readable."""
     n = re.sub(r"\s+", " ", n.strip())
     if n.upper() == n:
-        n = " ".join(w if w.strip("()-,.").upper() in CAPS or re.match(r"\d", w) else "of" if w == "OF" else "and" if w == "AND" else w[:1] + w[1:].lower() if w[0] != "(" else "(" + w[1:].capitalize() for w in n.split())
-    for a, b in FIX.items():
+        n = re.sub(r"[A-Z]+", lambda m: m[0] if m[0] in CAPS else m[0].lower() if m[0] in ("OF", "AND") else m[0].capitalize(), n)
+    for a, b in FIX:
         n = n.replace(a, b)
     return n
 
@@ -27,6 +28,8 @@ same = lambda n: re.sub(r"[^a-z0-9]", "", re.sub(r"\b(ifsc|gift|city|fund|funds|
 
 def way(n):
     """Which way the money goes, judged by the name. Blank when the name does not say."""
+    if re.search(r"(?i)\bex[- ]india", n):
+        return "Out"
     if re.search(r"(?i)\bindia|nifty|bharat", n):
         return "In"
     return "Out" if re.search(r"(?i)global|international|\bus\b|world|china|emerging market|nasdaq|s&p 500|developed|signature cio", n) else ""
@@ -68,7 +71,7 @@ def gift():
     # The manager's name, for funds that no mutual fund house runs. Asked once for each fund.
     asked = 0
     for f in F:
-        if not f["amc"] and "by" not in f and asked < 45 and time.monotonic() - began < 75:
+        if not f["amc"] and "by" not in f and asked < 100 and time.monotonic() - began < 85:
             asked += 1
             try:
                 b = json.loads(get(f"{API}/{f['id']}/fund-manager", timeout=20))["data"]["attributes"]["entity"]["legalName"]["name"]
@@ -76,7 +79,7 @@ def gift():
             except Exception as e:
                 if getattr(e, "code", 0) == 404:
                     f["by"] = ""
-            time.sleep(.5)
+            time.sleep(.3)
     note = ""
     try:
         t = get(LIST, timeout=30).decode("utf-8-sig")
@@ -104,12 +107,14 @@ def join():
             hit = [rows.setdefault(same(t["n"]), dict(n=t["n"], k="Retail", amc=owner(t["h"]) or t["h"]))]
             lost.append(t["n"])
         for r in hit:
+            r.setdefault("k", "")
+            r["k"] = r["k"] or "Retail"
             r.update({k: v for k, v in t.items() if v and k in ("way", "into", "min", "who", "ter", "load", "url", "src")}, sure=1)
-    out = sorted(rows.values(), key=lambda r: (r.get("start") or r.get("open") or r.get("made") or ""), reverse=True)
+    out = sorted(rows.values(), key=lambda r: (r.get("start") or r.get("open") or r.get("said") or r.get("made") or ""), reverse=True)
     for r in out:
         r["amc"] = r.get("amc") or house(r["n"])
         r["way"] = r.get("way") or way(r["n"])
-    G.update(rows=out, totals=M.get("totals"), size=M.get("size"))
+    G.update(rows=out, totals=M.get("totals"), tsrc=M.get("totals_src"), size=M.get("size"))
     return f"ok, {len(out)} rows" + (f", not in GLEIF: {', '.join(lost)}" if lost else "")
 
 SOURCES = (gift, join)

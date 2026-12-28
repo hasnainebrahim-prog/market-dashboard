@@ -3,10 +3,16 @@ on: {push: {branches: [probe]}}
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: state, key: "probe-${{ github.run_id }}", restore-keys: probe-}
       - run: |
-          pip -q install xlrd==2.0.1 openpyxl
-          echo "aW1wb3J0IHN5cyxqc29uLGd6aXAsYmFzZTY0OyBzeXMucGF0aC5pbnNlcnQoMCwnLicpCmltcG9ydCBnaWZ0LCBjb21tb24KcHJpbnQoZ2lmdC5naWZ0KCkpOyBwcmludChnaWZ0LmpvaW4oKSkKRz1jb21tb24uRFsnZ2lmdCddCmI9YmFzZTY0LmI2NGVuY29kZShnemlwLmNvbXByZXNzKGpzb24uZHVtcHMoRykuZW5jb2RlKCkpKS5kZWNvZGUoKQpwcmludCgnQEBCNjRnaWZ0Jyk7IFtwcmludChiW2k6aSs0MDAwXSkgZm9yIGkgaW4gcmFuZ2UoMCxsZW4oYiksNDAwMCldOyBwcmludCgnQEBFTkQnKQo=" | base64 -d > x.py
-          python3 x.py
+          pip -q install xlrd==2.0.1 pypdf
+          echo "aW1wb3J0IHN5cyxqc29uLGd6aXAsYmFzZTY0OyBzeXMucGF0aC5pbnNlcnQoMCwnLicpCmltcG9ydCBnaWZ0LCBjb21tb24KcHJpbnQoZ2lmdC5naWZ0KCkpOyBwcmludChnaWZ0LmpvaW4oKSkKRz1jb21tb24uRFsnZ2lmdCddCmI9YmFzZTY0LmI2NGVuY29kZShnemlwLmNvbXByZXNzKGpzb24uZHVtcHMoRykuZW5jb2RlKCkpKS5kZWNvZGUoKQpwcmludCgnQEBCNjRnaWZ0Jyk7IFtwcmludChiW2k6aSs0MDAwXSkgZm9yIGkgaW4gcmFuZ2UoMCxsZW4oYiksNDAwMCldOyBwcmludCgnQEBFTkQnKQo=" | base64 -d > /tmp/x.py
+          python3 /tmp/x.py
+          if [ -f state/data.json ]; then cp state/data.json site/data.json; fi
+          time python3 refresh.py
+          cp site/data.json state/data.json
+          for f in data ranks moves rolling; do echo; echo "@@B64$f"; gzip -9c site/$f.json | base64 -w 4000; echo "@@END"; done
