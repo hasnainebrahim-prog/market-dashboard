@@ -718,5 +718,276 @@
    "note": "No later outlook was found, so this may be out of date."
   }
  ],
- "viewsasof": "27 Dec 2026"
+ "viewsasof": "27 Dec 2026",
+ "gift": {
+  "_about": "GIFT City: IFSCA’s quarterly totals, offer dates and sizes that no open source refreshes. Names must match the register. open/close: offer dates. start: first NAV. said: day it was announced.",
+  "totals": [
+   {
+    "d": "2025-06-30",
+    "schemes": 272,
+    "managers": 177
+   },
+   {
+    "d": "2025-09-30",
+    "retailers": 255
+   },
+   {
+    "d": "2025-12-31",
+    "retailers": 1239
+   },
+   {
+    "d": "2026-03-31",
+    "schemes": 360,
+    "managers": 217,
+    "commit": 39.09,
+    "raised": 19.51,
+    "invested": 19.66,
+    "investors": 9594,
+    "retailers": 3438,
+    "retail_in": 14.27,
+    "retail_out": 26.54,
+    "retail_raised": 45.61
+   },
+   {
+    "d": "2026-06-30",
+    "schemes": 401,
+    "managers": 235,
+    "commit": 45.08,
+    "raised": 22.93,
+    "invested": 21.05,
+    "investors": 16150,
+    "retailers": 8467,
+    "retail_in": 18.78,
+    "retail_out": 68.54,
+    "retail_raised": 99.59
+   },
+   {
+    "d": "2026-09-30",
+    "schemes": 425,
+    "managers": 246,
+    "commit": 48.85,
+    "invested": 21.23,
+    "investors": 25039,
+    "retailers": 16243,
+    "retail_raised": 183.09,
+    "retail_in": 32.46,
+    "retail_out": 140.62
+   }
+  ],
+  "size": {
+   "asof": "2026-11-30",
+   "url": "https://www.giftcity360.com/funds",
+   "rows": [
+    [
+     "DSP Global Equity Fund",
+     "DSP",
+     "Out",
+     67.24
+    ],
+    [
+     "Parag Parikh IFSC Nasdaq 100 Fund of Fund",
+     "PPFAS",
+     "Out",
+     53.44
+    ],
+    [
+     "Parag Parikh IFSC S&P 500 Fund of Fund",
+     "PPFAS",
+     "Out",
+     36.03
+    ],
+    [
+     "Sundaram India Mid Cap - GIFT",
+     "Sundaram",
+     "In",
+     24.63
+    ],
+    [
+     "Edelweiss Greater China Equity Fund",
+     "Edelweiss",
+     "Out",
+     10.23
+    ],
+    [
+     "Marcellus Global Equities Fund",
+     "Marcellus",
+     "Out",
+     7.19
+    ],
+    [
+     "NJ India Opportunities Fund",
+     "NJ",
+     "In",
+     3.49
+    ]
+   ]
+  },
+  "funds": [
+   {
+    "n": "Kotak Global Access Fund",
+    "note": "Registered as a retail fund. Minimum, costs and offer dates are not public yet.",
+    "src": "https://cafemutual.com/news/cafe-alt/38868-15-gift-city-retail-funds-now-available-for-mfds"
+   },
+   {
+    "n": "Edelweiss India Opportunities Fund",
+    "min": "USD 25,000",
+    "note": "Raising its first money. The NAV starts once USD 1 million is in.",
+    "src": "https://www.giftcity360.com/nfo/edelweiss-india-opportunities-fund"
+   },
+   {
+    "n": "Edelweiss US Technology Equity Fund",
+    "said": "2026-10-06",
+    "note": "Raising its first money. The NAV starts once USD 1 million is in."
+   },
+   {
+    "n": "NJ India Opportunities Fund",
+    "min": "USD 10,000",
+    "start": "2025-11-12",
+    "src": "https://www.giftcity360.com/funds"
+   },
+   {
+    "n": "Baroda BNP Paribas GIFT Multi Cap Fund",
+    "note": "Terms not public yet."
+   },
+   {
+    "n": "Nippon Global X Trackers AI & Big Data ETF GIFT",
+    "note": "Terms not public yet."
+   },
+   {
+    "n": "JioBlackRock Advantage World Equity Fund (IFSC)",
+    "open": "2026-10-26",
+    "start": "2026-12-04"
+   },
+   {
+    "n": "Franklin US Equity IFSC Fund",
+    "open": "2026-11-11",
+    "close": "2026-12-11"
+   },
+   {
+    "n": "Parag Parikh India Flexi Cap Fund",
+    "open": "2026-11-06",
+    "close": "2026-11-27"
+   },
+   {
+    "n": "Parag Parikh IFSC S&P 500 Fund of Fund",
+    "open": "2026-02-23",
+    "close": "2026-03-16",
+    "start": "2026-03-23"
+   },
+   {
+    "n": "Parag Parikh IFSC Nasdaq 100 Fund of Fund",
+    "open": "2026-02-23",
+    "close": "2026-03-16",
+    "start": "2026-03-23"
+   },
+   {
+    "n": "Sundaram India Mid Cap - GIFT",
+    "open": "2026-02-16",
+    "start": "2026-03-20"
+   },
+   {
+    "n": "ABSL Emerging Market Equity Fund",
+    "said": "2026-10-15"
+   },
+   {
+    "n": "ABSL India Growth Fund",
+    "said": "2026-10-15"
+   },
+   {
+    "n": "SBI Signature CIO Income Fund IFSC",
+    "said": "2026-11-12",
+    "note": "Offered with Standard Chartered to its wealthy clients."
+   },
+   {
+    "n": "SBI Signature CIO Growth Fund (IFSC)",
+    "said": "2026-11-12",
+    "note": "Offered with Standard Chartered to its wealthy clients."
+   },
+   {
+    "n": "SBI Signature CIO Conservative Fund (IFSC)",
+    "said": "2026-11-12",
+    "note": "Offered with Standard Chartered to its wealthy clients."
+   },
+   {
+    "n": "SBI Signature CIO Balanced Fund IFSC",
+    "said": "2026-11-12",
+    "note": "Offered with Standard Chartered to its wealthy clients."
+   },
+   {
+    "n": "DSP Global Equity Fund",
+    "start": "2025-09-18"
+   },
+   {
+    "n": "Edelweiss Greater China Equity Fund",
+    "start": "2026-03-10"
+   },
+   {
+    "n": "Marcellus Global Equities Fund",
+    "start": "2026-06-25"
+   },
+   {
+    "n": "Tata India Dynamic Equity Fund",
+    "start": "2025-12-05"
+   },
+   {
+    "n": "HDFC International - Developed Markets Equity Fund",
+    "start": "2026-08-27"
+   },
+   {
+    "n": "HDFC International - Emerging Markets Equity Fund",
+    "start": "2026-08-27"
+   },
+   {
+    "n": "HDFC India Flexi Cap Fund",
+    "start": "2024-11-04",
+    "src": "https://www.federal.bank.in/documents/d/guest/gift-city-product-deck-october"
+   },
+   {
+    "n": "HDFC India Mid-cap Opportunities Fund",
+    "start": "2024-11-04",
+    "src": "https://www.federal.bank.in/documents/d/guest/gift-city-product-deck-october"
+   },
+   {
+    "n": "HDFC India Small Cap Fund",
+    "start": "2025-05-29",
+    "src": "https://www.federal.bank.in/documents/d/guest/gift-city-product-deck-october"
+   },
+   {
+    "n": "HDFC India Nifty 50 Fund",
+    "start": "2025-07-16",
+    "src": "https://www.federal.bank.in/documents/d/guest/gift-city-product-deck-october"
+   },
+   {
+    "n": "ICICI Prudential Smart Navigator Fund (IFSC)",
+    "start": "2026-02-03",
+    "src": "https://www.federal.bank.in/documents/d/guest/gift-city-product-deck-october",
+    "way": "In"
+   },
+   {
+    "n": "Baroda BNP Paribas GIFT US Small Cap Fund",
+    "start": "2026-03-11",
+    "src": "https://www.federal.bank.in/documents/d/guest/gift-city-product-deck-october"
+   },
+   {
+    "n": "Mirae Asset India Equity Allocation Fund",
+    "start": "2024-07-31",
+    "src": "https://www.federal.bank.in/documents/d/guest/gift-city-product-deck-october"
+   },
+   {
+    "n": "Mirae Asset Global Advantage Fund",
+    "start": "2026-06-17",
+    "src": "https://www.federal.bank.in/documents/d/guest/gift-city-product-deck-october"
+   }
+  ],
+  "totals_src": [
+   [
+    "Business Standard, 1 December 2026",
+    "https://www.business-standard.com/amp/markets/news/gift-city-retail-fund-investments-investor-base-nearly-double-in-q2-fy27-126120101066_1.html"
+   ],
+   [
+    "3 September 2026",
+    "https://www.business-standard.com/finance/investment/gift-ifsc-based-funds-commitment-crosses-45-billion-shows-data-126090301100_1.html"
+   ]
+  ]
+ }
 }

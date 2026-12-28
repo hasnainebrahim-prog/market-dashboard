@@ -272,6 +272,10 @@ def health():
     daily("SIF returns", D.get("sif", {}).get("date"), 6, "Automatic", "AMFI")
     daily("SIF launch dates", D.get("sif", {}).get("launchat"), 4, "Automatic", "AMFI’s scheme documents, and SIF360")
     daily("Arbitrage spreads", max(D.get("arb", {}).get("days", {}), default=None), 5, "Automatic", "Worked out from NSE’s daily files")
+    G = D.get("gift", {})
+    daily("GIFT City funds", G.get("at"), 4, "Automatic", "GLEIF’s register of IFSCA-registered funds")
+    if G.get("totals"):
+        daily("GIFT City totals", G["totals"][-1]["d"], 175, "Typed in", "IFSCA’s quarterly bulletin")
     daily("SEBI filings", max((f["d"] for f in D.get("filings", [])), default=None), 14, "Automatic")
     daily("RBI liquidity and auctions", max(D.get("liq", {}).get("days", {}), default=None), 5, "Automatic", "RBI press releases")
     daily("Scheme changes", max((n["d"] for n in D.get("notices", [])), default=None), 10, "Automatic", "Value Research, from the AMCs’ addenda")
