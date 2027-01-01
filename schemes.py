@@ -28,7 +28,7 @@ short = lambda n: n.replace(" Mutual Fund", "").strip()
 key = lambda n: re.sub(r"[^a-z0-9]", "", re.sub(r"\b(fund|scheme|mutual|the|plan|an open ended.*)\b", " ", re.sub(r"fund of funds?( scheme)?|\bfofs?\b", " zfof ", re.sub(r"\(.*?(erstwhile|formerly|earlier).*?\)", "", n.lower()).replace("&", " and ").replace("midcap", "mid cap").replace("smallcap", "small cap").replace("largecap", "large cap"))))
 
 @every(20)
-def assets():
+def load():
     """Average assets of each scheme in the last complete quarter and the one before."""
     want = [D["amcs"]["period"], D["amcs"]["before"]]  # fund_houses() has checked that these are complete
     base, found = API + "average-aum-schemewise?strType=Categorywise&MF_ID=0", {}
@@ -57,11 +57,20 @@ def assets():
                 x["v"][i] += v
                 if i == 0:
                     x["c"] = category(r["SchemeCat_Desc"])
+    if sum(x["v"][0] for x in S.values()) < .8 * sum(x["v"][1] for x in S.values()):
+        raise RuntimeError(f"{want[0]} is not complete yet")
     rows = [[x["n"], x["h"], *x["c"], round(x["v"][0], 1), round(x["v"][1], 1)] for x in S.values() if max(x["v"]) > 0]
     if len(rows) < 1500:
         raise RuntimeError(f"only {len(rows)} schemes")
     json.dump(dict(periods=want, rows=rows), open(ASSETS, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     return f"ok, {len(rows)} schemes, {want[0]}"
+
+def assets():
+    """Read again at once when the quarter in use has changed."""
+    have = json.load(open(ASSETS))["periods"] if os.path.exists(ASSETS) else None
+    if have != [D["amcs"]["period"], D["amcs"]["before"]]:
+        D.setdefault("ran", {}).pop("load", None)
+    return load()
 
 @every(20)
 def costs():

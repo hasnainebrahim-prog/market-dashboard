@@ -23,6 +23,8 @@ def every(hours):
     return wrap
 
 # ---- Fund industry ----
+if len(D.get("amcs", {}).get("rows", [])) < 30:  # a half-filed quarter: read again now
+    D.setdefault("ran", {}).pop("fund_houses", None)
 GROUPS = [("debt schemes", "Debt"), ("debt oriented", "Debt"), ("equity schemes", "Equity"), ("equity oriented", "Equity"), ("hybrid schemes", "Hybrid"), ("life cycle", "Life cycle"), ("solution oriented", "Solution"),
           ("index funds", "Index funds"), ("exchange traded", "ETFs"), ("overseas fund", "Overseas FoF"), ("other schemes", "Other"), ("close", "Closed-ended"), ("interval", "Closed-ended")]
 
