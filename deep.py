@@ -343,8 +343,9 @@ def set_policy(who, rate):
 
 @every(2)
 def rbi():
-    """Policy rates, government bond yields and the Sensex from RBI's front page, one working day behind."""
-    raw = get("https://www.rbi.org.in/").decode("utf-8", "replace")
+    """Policy rates, government bond yields and the Sensex from the front page of RBI's classic site, one working day behind.
+    RBI opened a new site on 1 January 2027. Its front page then gave figures under that date which did not match the day's closes, so it is not used."""
+    raw = get("https://web.rbi.org.in/").decode("utf-8", "replace")
     t = clean(re.sub(r"<!--.*?-->|<script.*?</script>", " ", raw, flags=re.S))
     t = t[t.index("Policy Repo Rate"):]
     pick = lambda k: (re.search(re.escape(k) + r"\s*:\s*([\d.]+)%", t) or [None, None])[1]
@@ -355,7 +356,7 @@ def rbi():
     bonds = [(int(y), float(v)) for y, v in re.findall(r"GS (\d{4})\s*:\s*([\d.]+)%", g)]
     if len(bonds) < 3:
         raise RuntimeError("RBI bond table has a new shape")
-    url, out = "https://www.rbi.org.in/", []
+    url, out = "https://web.rbi.org.in/", []
     bill = re.search(r"91 day T-bills\s*:\s*([\d.]+)%", g)
     pairs = ([(0.25, "3M", float(bill[1]))] if bill else []) + [(y - day.year, f"{y - day.year}Y", v) for y, v in bonds]
     for yrs, n, v in pairs:

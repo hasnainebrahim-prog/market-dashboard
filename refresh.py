@@ -37,7 +37,11 @@ def treasury():
     rows = []
     for y in (now.year, now.year - 1):  # early January needs last year's file for the change
         if len(rows) < 2:
-            rows += csv.DictReader(io.StringIO(get(f"{base}daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv").decode()))
+try:
+                rows += csv.DictReader(io.StringIO(get(f"{base}daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv").decode()))
+            except OSError:  # the new year's file is missing until its first trading day
+                if y != now.year:
+                    raise
     new = [dict(n=n, v=float(rows[0][c]), bp=round((float(rows[0][c]) - float(rows[1][c])) * 100, 1), c="US", date=dt.datetime.strptime(rows[0]["Date"], "%m/%d/%Y").strftime("%-d %b"), src="US Treasury", url=base + "TextView?type=daily_treasury_yield_curve")
            for n, c in [("3M", "3 Mo"), ("1Y", "1 Yr"), ("2Y", "2 Yr"), ("3Y", "3 Yr"), ("5Y", "5 Yr"), ("7Y", "7 Yr"), ("10Y", "10 Yr"), ("20Y", "20 Yr"), ("30Y", "30 Yr")]]
     D["yields"] = [y for y in D["yields"] if y["c"] != "US"] + new
@@ -79,7 +83,7 @@ def metals():
             del hist[k]
         put(name, [(dt.date.fromisoformat(k), x) for k, x in sorted(hist.items())], "gold-api.com", "https://gold-api.com")
 
-FEEDS = [("RBI", "https://www.rbi.org.in/pressreleases_rss.xml", "Rates & bonds"),
+FEEDS = [("RBI", "https://web.rbi.org.in/pressreleases_rss.xml", "Rates & bonds"),
          ("Federal Reserve", "https://www.federalreserve.gov/feeds/press_monetary.xml", "Rates & bonds"),
          ("ECB", "https://www.ecb.europa.eu/rss/press.html", "Rates & bonds"),
          ("SEBI", "https://www.sebi.gov.in/sebirss.xml", "Mutual funds"),
