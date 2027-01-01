@@ -37,7 +37,7 @@ def treasury():
     rows = []
     for y in (now.year, now.year - 1):  # early January needs last year's file for the change
         if len(rows) < 2:
-try:
+            try:
                 rows += csv.DictReader(io.StringIO(get(f"{base}daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv").decode()))
             except OSError:  # the new year's file is missing until its first trading day
                 if y != now.year:
