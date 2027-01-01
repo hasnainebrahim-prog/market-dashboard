@@ -7,7 +7,7 @@ from deep import clean, num
 import urllib.request
 from common import UA
 
-URL = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"
+URL = "https://web.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"
 KEEP, PER_RUN, MONTHS = 190, 150, 12  # days kept, releases read in one run, months looked back at the start
 BUDGET = 75  # seconds for one run: RBI's site can be slow, and the rest can wait for the next run
 N = r"(-?[\d,]+(?:\.\d+)?)"

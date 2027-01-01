@@ -94,14 +94,18 @@ def fund_houses():
     for fy in json.loads(get(api))["data"][:2]:
         for p in json.loads(get(f"{api}?fyId={fy['id']}"))["data"]["periods"]:
             periods.append((fy["id"], p["id"], p["period"]))
-    quarters = [p for p in periods if "-" in p[2]][:2]
+    quarters = [p for p in periods if "-" in p[2]][:3]
     def one(fy, pid):
         j = json.loads(get(f"{api}?strType=Categorywise&fyId={fy}&periodId={pid}&MF_ID=0"))
         return {r["MutualFundName"].strip(): round(num(r["averageAUM"]["average_aum_excluding_domestic_including_overseas"]) / 100) for r in j["data"] if "total" not in r["MutualFundName"].lower()}
-    a, b = one(*quarters[0][:2]), one(*quarters[1][:2])
+    parts = [(one(*q[:2]), q[2]) for q in quarters]
+    # Houses file over several days, so a new quarter counts only once nearly all are in.
+    full = lambda x, y: len(x) >= max(30, .9 * len(y)) and sum(x.values()) >= .8 * sum(y.values())
+    i = 0 if full(parts[0][0], parts[1][0]) else 1
+    (a, now_), (b, was) = parts[i], parts[i + 1]
     if len(a) < 30:
         raise RuntimeError("too few fund houses")
-    D["amcs"] = dict(period=quarters[0][2], before=quarters[1][2], rows=sorted(([k.replace(" Mutual Fund", ""), v, b.get(k)] for k, v in a.items() if v), key=lambda r: -r[1]))
+    D["amcs"] = dict(period=now_, before=was, rows=sorted(([k.replace(" Mutual Fund", ""), v, b.get(k)] for k, v in a.items() if v), key=lambda r: -r[1]))
 
 def house(name):
     """The fund house that a scheme name starts with."""
@@ -339,8 +343,9 @@ def set_policy(who, rate):
 
 @every(2)
 def rbi():
-    """Policy rates, government bond yields and the Sensex from RBI's front page, one working day behind."""
-    raw = get("https://www.rbi.org.in/").decode("utf-8", "replace")
+    """Policy rates, government bond yields and the Sensex from the front page of RBI's classic site, one working day behind.
+    RBI opened a new site on 1 January 2027. Its front page then gave figures under that date which did not match the day's closes, so it is not used."""
+    raw = get("https://web.rbi.org.in/").decode("utf-8", "replace")
     t = clean(re.sub(r"<!--.*?-->|<script.*?</script>", " ", raw, flags=re.S))
     t = t[t.index("Policy Repo Rate"):]
     pick = lambda k: (re.search(re.escape(k) + r"\s*:\s*([\d.]+)%", t) or [None, None])[1]
@@ -351,7 +356,7 @@ def rbi():
     bonds = [(int(y), float(v)) for y, v in re.findall(r"GS (\d{4})\s*:\s*([\d.]+)%", g)]
     if len(bonds) < 3:
         raise RuntimeError("RBI bond table has a new shape")
-    url, out = "https://www.rbi.org.in/", []
+    url, out = "https://web.rbi.org.in/", []
     bill = re.search(r"91 day T-bills\s*:\s*([\d.]+)%", g)
     pairs = ([(0.25, "3M", float(bill[1]))] if bill else []) + [(y - day.year, f"{y - day.year}Y", v) for y, v in bonds]
     for yrs, n, v in pairs:

@@ -254,13 +254,13 @@ def health():
         d = dt.date.fromisoformat(iso) if iso else None
         add(what, nice(d) if d else "None", d and (t - d).days <= days, how, note)
     slow = {"WTI crude": 10, "Brent crude": 10, "Natural gas": 10}
+    D["quotes"] = [q for q in D["quotes"] if q["n"] not in ("Hang Seng", "DAX", "FTSE 100")]  # no free source allows their use
     for q in D["quotes"]:
         if q["v"] is not None and not q.get("iso"):  # figures from the first day, which nothing has refreshed since
             q["iso"] = D.get("seed", "2026-12-24")
         q["old"] = q["v"] is not None and (t - dt.date.fromisoformat(q["iso"])).days > slow.get(q["n"], 6)
     late = [q["n"] for q in D["quotes"] if q["old"]]
-    typed = [q["n"] for q in D["quotes"] if q["v"] is not None and q["n"] in ("Hang Seng", "DAX", "FTSE 100")]
-    add("Prices", f"{len(D['quotes']) - len(late)} of {len(D['quotes'])} current", not late, "Automatic", ("Old: " + ", ".join(late) + ". " if late else "") + (f"No free source allows {', '.join(typed)}, so those stop at 24 Dec." if typed else ""))
+    add("Prices", f"{len(D['quotes']) - len(late)} of {len(D['quotes'])} current", not late, "Automatic", ("Old: " + ", ".join(late) + ". " if late else ""))
     for c, y in (("India", "RBI"), ("US", "US Treasury")):
         d = next((x["date"] for x in D["yields"] if x["c"] == c), "")
         when = dt.datetime.strptime(f"{d} {t.year}", "%d %b %Y").date() if d else None
@@ -269,6 +269,10 @@ def health():
     daily("Indian indices and shares", max(D.get("ix", {"": 0})), 5, "Automatic", "NSE")
     R = json.load(open("state/ranks.json")) if os.path.exists("state/ranks.json") else {}
     daily("Fund rankings", R.get("date"), 6, "Automatic", "Worked out from AMFI’s NAV files")
+    F, done = D.get("funds", {}), D.get("amcs", {}).get("period", "")
+    daily("Expense ratios", F.get("ter"), 8, "Automatic", f"AMFI. {F.get('matched', 0):,} schemes matched by name")
+    end = dt.datetime.strptime(done.split(" - ")[-1], "%B %Y").date() if done else None
+    add("Assets by house and scheme", done or "None", end and (t - end).days <= 30 + 92 + 25 and F.get("period") == done, "Automatic", "AMFI, quarterly averages")
     daily("SIF returns", D.get("sif", {}).get("date"), 6, "Automatic", "AMFI")
     daily("SIF launch dates", D.get("sif", {}).get("launchat"), 4, "Automatic", "AMFI’s scheme documents, and SIF360")
     daily("Arbitrage spreads", max(D.get("arb", {}).get("days", {}), default=None), 5, "Automatic", "Worked out from NSE’s daily files")
@@ -296,6 +300,10 @@ def health():
     old = [v["house"] for v in D["views"] if (t - dt.date.fromisoformat(v["date"])).days > 90]
     add("Fund house outlooks", f"Checked {nice(dt.date.fromisoformat(asof(D['viewsasof'])))}", not old and (t - dt.date.fromisoformat(asof(D["viewsasof"]))).days <= 35, "Typed in", "Older than 90 days: " + ", ".join(old) if old else "")
     add("US inflation and jobs dates", "Set to Dec 2027", t < dt.date(2027, 11, 15), "Typed in", "US Labor Department schedule")
+    # A source that fails for more than a day shows here long before its figures look old.
+    name = {"rbi": "RBI rates and yields", "liquidity": "RBI auctions", "treasury": "US yields", "stocks": "NSE shares", "costs": "expense ratios", "assets": "scheme assets", "notices": "scheme changes", "fred": "US data"}
+    down = [name.get(k, k.replace("_", " ")) for k, v in D.get("fails", {}).items() if (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(v)).total_seconds() > 26 * 3600]
+    add("Sources that answer", "All" if not down else f"{len(down)} failing", not down, "Automatic", "Failing for over a day: " + ", ".join(down) if down else "")
     D["health"] = H
     return f"ok, {sum(not h[2] for h in H)} of {len(H)} need attention"
 
