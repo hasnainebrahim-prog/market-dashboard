@@ -238,6 +238,7 @@ def merge():
             better(n, h["v"], f"{word(h['m'])}, from a {h['src']} headline", h["url"], h["m"], "Read from a headline")
     D["india"] = dict(cpi=[[k + "-01", v] for k, v in sorted(cpi.items())][-24:], cpiurl=stats, tiles=list(tiles.values()))
     D["views"], D["viewsasof"], D["sifhouses"] = m["views"], m["viewsasof"], m["sifhouses"]
+    D["commission"] = {k: v for k, v in m["commission"].items() if k != "_about"}
     S = {f"{dt.datetime.strptime(k, '%b %Y'):%Y-%m}": v for k, v in m["sip"].items()} | {k: v["money"] for k, v in D.get("sip", {}).items()}
     D["mf"] = [[f"{dt.date.fromisoformat(k + '-01'):%b %Y}", D.get("amfi", {}).get(k, {}).get("aum"), v] for k, v in sorted(S.items())][-13:]
 
@@ -296,6 +297,8 @@ def health():
         ahead = p[3] != "Not announced"
         add(p[0], p[1], ahead, "Automatic", f"Next meeting {p[3]}" if ahead else "The next meeting date is missing")
     asof = lambda s: dt.datetime.strptime(s, "%d %b %Y").date().isoformat()
+    fy = int(D["commission"]["year"][3:7])  # FY 2026-27 comes out by about November 2027
+    add("Commission paid to distributors", D["commission"]["year"], t < dt.date(fy + 2, 12, 1), "Typed in", "Each house publishes it once a year, by about November.")
     daily("SIF assets by fund house", asof(D["sifhouses"]["asof"]), 45, "Typed in", "SIF360. No open monthly source.")
     old = [v["house"] for v in D["views"] if (t - dt.date.fromisoformat(v["date"])).days > 90]
     add("Fund house outlooks", f"Checked {nice(dt.date.fromisoformat(asof(D['viewsasof'])))}", not old and (t - dt.date.fromisoformat(asof(D["viewsasof"]))).days <= 35, "Typed in", "Older than 90 days: " + ", ".join(old) if old else "")
