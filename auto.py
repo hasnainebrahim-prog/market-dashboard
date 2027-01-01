@@ -300,6 +300,10 @@ def health():
     old = [v["house"] for v in D["views"] if (t - dt.date.fromisoformat(v["date"])).days > 90]
     add("Fund house outlooks", f"Checked {nice(dt.date.fromisoformat(asof(D['viewsasof'])))}", not old and (t - dt.date.fromisoformat(asof(D["viewsasof"]))).days <= 35, "Typed in", "Older than 90 days: " + ", ".join(old) if old else "")
     add("US inflation and jobs dates", "Set to Dec 2027", t < dt.date(2027, 11, 15), "Typed in", "US Labor Department schedule")
+    # A source that fails for more than a day shows here long before its figures look old.
+    name = {"rbi": "RBI rates and yields", "liquidity": "RBI auctions", "treasury": "US yields", "stocks": "NSE shares", "costs": "expense ratios", "assets": "scheme assets", "notices": "scheme changes", "fred": "US data"}
+    down = [name.get(k, k.replace("_", " ")) for k, v in D.get("fails", {}).items() if (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(v)).total_seconds() > 26 * 3600]
+    add("Sources that answer", "All" if not down else f"{len(down)} failing", not down, "Automatic", "Failing for over a day: " + ", ".join(down) if down else "")
     D["health"] = H
     return f"ok, {sum(not h[2] for h in H)} of {len(H)} need attention"
 

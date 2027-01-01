@@ -192,8 +192,10 @@ if __name__ == "__main__":
     for f in SOURCES:
         try:
             status[f.__name__] = f() or "ok"
+            D.setdefault("fails", {}).pop(f.__name__, None)
         except Exception as e:
             status[f.__name__] = f"failed: {e}"[:120]
+            D.setdefault("fails", {}).setdefault(f.__name__, now.isoformat())  # since when, for the page's own check
     for k, v in status.items():
         print(f"{k}: {v}")
     if all(str(status[f]).startswith("failed") for f in (s.__name__ for s in SOURCES)):
