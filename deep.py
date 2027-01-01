@@ -98,11 +98,11 @@ def fund_houses():
     def one(fy, pid):
         j = json.loads(get(f"{api}?strType=Categorywise&fyId={fy}&periodId={pid}&MF_ID=0"))
         return {r["MutualFundName"].strip(): round(num(r["averageAUM"]["average_aum_excluding_domestic_including_overseas"]) / 100) for r in j["data"] if "total" not in r["MutualFundName"].lower()}
-    Q = [(one(*q[:2]), q[2]) for q in quarters]
+    parts = [(one(*q[:2]), q[2]) for q in quarters]
     # Houses file over several days, so a new quarter counts only once nearly all are in.
     full = lambda x, y: len(x) >= max(30, .9 * len(y)) and sum(x.values()) >= .8 * sum(y.values())
-    i = 0 if full(Q[0][0], Q[1][0]) else 1
-    (a, now_), (b, was) = Q[i], Q[i + 1]
+    i = 0 if full(parts[0][0], parts[1][0]) else 1
+    (a, now_), (b, was) = parts[i], parts[i + 1]
     if len(a) < 30:
         raise RuntimeError("too few fund houses")
     D["amcs"] = dict(period=now_, before=was, rows=sorted(([k.replace(" Mutual Fund", ""), v, b.get(k)] for k, v in a.items() if v), key=lambda r: -r[1]))

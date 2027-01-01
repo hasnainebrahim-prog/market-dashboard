@@ -3,10 +3,16 @@ on: {push: {branches: [probe]}}
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: state, key: "probe-${{ github.run_id }}", restore-keys: probe-}
       - run: |
-          pip -q install xlrd==2.0.1 openpyxl
-          echo "aW1wb3J0IHN5cyxqc29uLHN1YnByb2Nlc3Msb3MsZ3ppcCxiYXNlNjQsdGltZTsgc3lzLnBhdGguaW5zZXJ0KDAsJy4nKQpzdWJwcm9jZXNzLnJ1bigncGlwIC1xIGluc3RhbGwgb3BlbnB5eGwgeGxyZD09Mi4wLjEgcHlwZGYnLHNoZWxsPVRydWUpOyBvcy5tYWtlZGlycygnc3RhdGUnLGV4aXN0X29rPVRydWUpCmltcG9ydCBjb21tb24sZGVlcCxzY2hlbWVzCmZvciBmIGluIChkZWVwLmZ1bmRfaG91c2VzLHNjaGVtZXMuYXNzZXRzLHNjaGVtZXMuY29zdHMsc2NoZW1lcy5wdWJsaXNoKToKICAgIHQ9dGltZS50aW1lKCkKICAgIHRyeTogcHJpbnQoJ0BAJyxmLl9fbmFtZV9fLGYoKSxyb3VuZCh0aW1lLnRpbWUoKS10KSkKICAgIGV4Y2VwdCBFeGNlcHRpb24gYXMgZTogaW1wb3J0IHRyYWNlYmFjazsgcHJpbnQoJ0BAYmFkJyxmLl9fbmFtZV9fLHRyYWNlYmFjay5mb3JtYXRfZXhjKClbLTQwMDpdLnJlcGxhY2UoJ1xuJywnIHwgJykpCnByaW50KCdAQGFtY3MnLGNvbW1vbi5EWydhbWNzJ11bJ3BlcmlvZCddLGNvbW1vbi5EWydhbWNzJ11bJ2JlZm9yZSddLGxlbihjb21tb24uRFsnYW1jcyddWydyb3dzJ10pKQpDPWpzb24ubG9hZChvcGVuKCdzdGF0ZS9jb3N0cy5qc29uJykpOyBvdXQ9ZGljdChmPWpzb24ubG9hZChvcGVuKCdzdGF0ZS9mdW5kcy5qc29uJykpLGM9QykKYj1iYXNlNjQuYjY0ZW5jb2RlKGd6aXAuY29tcHJlc3MoanNvbi5kdW1wcyhvdXQpLmVuY29kZSgpKSkuZGVjb2RlKCk7IHByaW50KCdAQEI2NGEnKTsgW3ByaW50KGJbaTppKzQwMDBdKSBmb3IgaSBpbiByYW5nZSgwLGxlbihiKSw0MDAwKV07IHByaW50KCdAQEVORCcpCg==" | base64 -d > x.py
-          python3 x.py
+          pip -q install xlrd==2.0.1 pypdf openpyxl
+          echo "cHJpbnQoIkBAT0sgcHJvYmUiKQo=" | base64 -d > /tmp/x.py
+          python3 /tmp/x.py
+          if [ -f state/data.json ]; then cp state/data.json site/data.json; fi
+          time python3 refresh.py
+          cp site/data.json state/data.json
+          for f in data ranks moves rolling funds; do echo; echo "@@B64$f"; gzip -9c site/$f.json | base64 -w 4000; echo "@@END"; done

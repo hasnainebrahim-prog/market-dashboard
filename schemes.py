@@ -103,17 +103,23 @@ def publish():
         t = max(T.get(key(n), []), default=None)
         if t:
             hit.add(t[1])
-        rows.append([n, h, g, c, a, b, *(C["now"][t[1]]["t"] if t else ())])
-    at = {C["now"][r]["n"]: None for r in hit}
+        rows.append([n, h, g, c, a, b, *((x or None for x in C["now"][t[1]]["t"]) if t else ())])  # ETFs have no direct plan
     who = {key(r[0]): r for r in rows}
-    M = [[d, *((who[key(n)][0], who[key(n)][1]) if key(n) in who else (n, "")), p, x, y] for d, n, p, x, y, _ in C["moves"]]
-    day = max((v["d"] for v in C["now"].values()), default="")
+    net = {}  # first and last ratio of the period, so that a cut which is taken back does not show
+    for d, n, p, x, y, _ in sorted(C["moves"]):
+        m = net.setdefault((n, p), [d, n, p, x, y])
+        m[0], m[4] = d, y
+    M = [[d, *(who[key(n)][:2] if key(n) in who else (n, "")), p, x, y] for d, n, p, x, y in net.values() if abs(x - y) >= .05]
+    M.sort(key=lambda m: (m[0], abs(m[4] - m[5])), reverse=True)
+    days = [v["d"] for v in C["now"].values() if v["d"] <= today.isoformat()]
+    day = max(set(days), key=days.count) if days else ""
     old = json.load(open(OUT)) if os.path.exists(OUT) else {}
-    new = dict(period=A["periods"][0], before=A["periods"][1], ter=day, rows=rows, moves=M)
+    new = dict(period=A["periods"][0], before=A["periods"][1], ter=day, since=min((m[0] for m in C["moves"]), default=day), rows=rows, moves=M)
     if new != old:
         json.dump(new, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     shutil.copy(OUT, "site/")
-    D["funds"] = dict(period=A["periods"][0], ter=day, n=len(rows), matched=len(at))
-    return f"ok, {len(rows)} schemes, {len(at)} of {len(C['now'])} expense ratios matched"
+    D["funds"] = dict(period=A["periods"][0], ter=day, n=len(rows), matched=len(hit),
+                      moves=[m for m in M if m[0] >= (today - dt.timedelta(days=7)).isoformat()][:12])
+    return f"ok, {len(rows)} schemes, {len(hit)} of {len(C['now'])} expense ratios matched"
 
 SOURCES = (assets, costs, publish)

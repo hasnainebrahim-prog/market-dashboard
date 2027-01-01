@@ -254,13 +254,13 @@ def health():
         d = dt.date.fromisoformat(iso) if iso else None
         add(what, nice(d) if d else "None", d and (t - d).days <= days, how, note)
     slow = {"WTI crude": 10, "Brent crude": 10, "Natural gas": 10}
+    D["quotes"] = [q for q in D["quotes"] if q["n"] not in ("Hang Seng", "DAX", "FTSE 100")]  # no free source allows their use
     for q in D["quotes"]:
         if q["v"] is not None and not q.get("iso"):  # figures from the first day, which nothing has refreshed since
             q["iso"] = D.get("seed", "2026-12-24")
         q["old"] = q["v"] is not None and (t - dt.date.fromisoformat(q["iso"])).days > slow.get(q["n"], 6)
     late = [q["n"] for q in D["quotes"] if q["old"]]
-    typed = [q["n"] for q in D["quotes"] if q["v"] is not None and q["n"] in ("Hang Seng", "DAX", "FTSE 100")]
-    add("Prices", f"{len(D['quotes']) - len(late)} of {len(D['quotes'])} current", not late, "Automatic", ("Old: " + ", ".join(late) + ". " if late else "") + (f"No free source allows {', '.join(typed)}, so those stop at 24 Dec." if typed else ""))
+    add("Prices", f"{len(D['quotes']) - len(late)} of {len(D['quotes'])} current", not late, "Automatic", ("Old: " + ", ".join(late) + ". " if late else ""))
     for c, y in (("India", "RBI"), ("US", "US Treasury")):
         d = next((x["date"] for x in D["yields"] if x["c"] == c), "")
         when = dt.datetime.strptime(f"{d} {t.year}", "%d %b %Y").date() if d else None
@@ -269,6 +269,10 @@ def health():
     daily("Indian indices and shares", max(D.get("ix", {"": 0})), 5, "Automatic", "NSE")
     R = json.load(open("state/ranks.json")) if os.path.exists("state/ranks.json") else {}
     daily("Fund rankings", R.get("date"), 6, "Automatic", "Worked out from AMFI’s NAV files")
+    F, done = D.get("funds", {}), D.get("amcs", {}).get("period", "")
+    daily("Expense ratios", F.get("ter"), 8, "Automatic", f"AMFI. {F.get('matched', 0):,} schemes matched by name")
+    end = dt.datetime.strptime(done.split(" - ")[-1], "%B %Y").date() if done else None
+    add("Assets by house and scheme", done or "None", end and (t - end).days <= 30 + 92 + 25 and F.get("period") == done, "Automatic", "AMFI, quarterly averages")
     daily("SIF returns", D.get("sif", {}).get("date"), 6, "Automatic", "AMFI")
     daily("SIF launch dates", D.get("sif", {}).get("launchat"), 4, "Automatic", "AMFI’s scheme documents, and SIF360")
     daily("Arbitrage spreads", max(D.get("arb", {}).get("days", {}), default=None), 5, "Automatic", "Worked out from NSE’s daily files")
