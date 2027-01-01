@@ -27,13 +27,20 @@ def category(s):
 short = lambda n: n.replace(" Mutual Fund", "").strip()
 key = lambda n: re.sub(r"[^a-z0-9]", "", re.sub(r"\b(fund|scheme|mutual|the|plan|an open ended.*)\b", " ", re.sub(r"fund of funds?( scheme)?|\bfofs?\b", " zfof ", re.sub(r"\(.*?(erstwhile|formerly|earlier).*?\)", "", n.lower()).replace("&", " and ").replace("midcap", "mid cap").replace("smallcap", "small cap").replace("largecap", "large cap"))))
 
+def fetch(url, timeout=60):
+    """AMFI can be slow, so a second try."""
+    try:
+        return get(url, timeout=timeout)
+    except OSError:
+        return get(url, timeout=timeout * 2)
+
 @every(20)
 def load():
     """Average assets of each scheme in the last complete quarter and the one before."""
     want = [D["amcs"]["period"], D["amcs"]["before"]]  # fund_houses() has checked that these are complete
     base, found = API + "average-aum-schemewise?strType=Categorywise&MF_ID=0", {}
-    for fy in json.loads(get(base))["data"][:2]:
-        for p in json.loads(get(f"{base}&fyId={fy['id']}"))["data"]["periods"]:
+    for fy in json.loads(fetch(base))["data"][:2]:
+        for p in json.loads(fetch(f"{base}&fyId={fy['id']}"))["data"]["periods"]:
             found.setdefault(p["period"], (fy["id"], p["id"]))
     old = json.load(open(ASSETS)) if os.path.exists(ASSETS) else {}
     if old.get("periods") == want:
@@ -48,7 +55,7 @@ def load():
     S = {}
     for i, w in enumerate(want):
         fy, pid = found[w]
-        for r in json.loads(get(f"{base}&fyId={fy}&periodId={pid}", timeout=90))["data"]:
+        for r in json.loads(fetch(f"{base}&fyId={fy}&periodId={pid}", timeout=90))["data"]:
             for s in r["schemes"]:
                 a = s["AverageAumForTheMonth"]
                 v = (a["ExcludingFundOfFundsDomesticButIncludingFundOfFundsOverseas"] + a["FundOfFundsDomestic"]) / 100
